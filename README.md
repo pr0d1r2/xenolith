@@ -270,6 +270,11 @@ reason = "retired with the old host next quarter"
 glob = "vendor/**"
 reason = "third-party code, checked upstream"
 
+# Extracts owned by another tool stay in the graph without an inline warning.
+[[keep]]
+glob = "generated/rules/*.sh"
+reason = "owned by the rules generator"
+
 # Shell constructs tolerated inline, everywhere.
 [threshold.shell]
 allow = ["pipeline"]
@@ -285,6 +290,7 @@ checks = ["shellcheck --severity=error {file}"]
 | `version` | required | config schema version; `1` is the only one |
 | `[[allow]]` `path`, `sink`, `hash`, `reason` | -- | keep one embed inline; `reason` is required |
 | `[[exclude]]` `glob`, `reason` | -- | files every verb skips; `reason` is required |
+| `[[keep]]` `glob`, `reason` | -- | extracts kept as files without an `inlineable-extract` warning; `reason` is required |
 | `[check]`, `[extract]`, `[lint]`, `[graph]` `exclude` | `[]` | the same, for one verb only |
 | `[extract] layout` | `"host"` | where extracts go: `host` (the host's own placement), `mirror`, `sibling` or `central` |
 | `[extract] root` | `"scripts"` | root directory for the `mirror` and `central` layouts |
