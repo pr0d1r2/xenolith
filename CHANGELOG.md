@@ -32,6 +32,11 @@ behind the full gate, and never by hand.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
+This patch release restores the workspace version after a later change
+accidentally put `main` back at `0.2.0`.
+
 ## [0.2.0] - 2026-10-25
 
 The 0.1 surface, settled: every host formerly backed by a vendored grammar
