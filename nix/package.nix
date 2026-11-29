@@ -36,6 +36,7 @@ let
         (fs.unions [
           ../Cargo.toml
           ../Cargo.lock
+          ../CHANGELOG.md
           ../clippy.toml
           # xenolith-dev's source-level test checks the gate's generated-input
           # glob against the repository file that owns it.
