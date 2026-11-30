@@ -14,17 +14,23 @@ fn repository_version_has_the_current_release_changelog() {
     let manifest = read("Cargo.toml");
     let changelog = read("CHANGELOG.md");
 
-    let workspace = manifest
+    let version_source = manifest
         .split_once("[workspace.package]")
-        .and_then(|(_, contents)| contents.split_once("[package]"))
-        .map_or_else(
-            || panic!("Cargo.toml is missing the workspace package section"),
-            |(contents, _)| contents,
-        );
-    let version = workspace
+        .and_then(|(_, contents)| {
+            contents
+                .split_once("[package]")
+                .map(|(contents, _)| contents)
+        })
+        .or_else(|| {
+            manifest
+                .split_once("[package]")
+                .map(|(_, contents)| contents)
+        })
+        .unwrap_or_else(|| panic!("Cargo.toml is missing the package version section"));
+    let version = version_source
         .lines()
         .find_map(|line| line.trim().strip_prefix("version = \"")?.strip_suffix('"'))
-        .unwrap_or_else(|| panic!("Cargo.toml is missing the workspace version"));
+        .unwrap_or_else(|| panic!("Cargo.toml is missing the package version"));
     let minimum = (0, 2, 1);
     let mut parts = version.split('.');
     let parsed = (
