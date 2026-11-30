@@ -43,12 +43,14 @@ fn repository_version_has_the_current_release_changelog() {
         parsed.0.is_some() && parsed.1.is_some() && parsed.2.is_some() && parsed.3.is_none(),
         "workspace version is not numeric major.minor.patch: {version}"
     );
-    assert!(
+    assert_eq!(
         (
             parsed.0.unwrap_or_default(),
             parsed.1.unwrap_or_default(),
             parsed.2.unwrap_or_default()
-        ) >= minimum
+        ),
+        minimum,
+        "workspace version must remain the restored release 0.2.1"
     );
     assert!(changelog.contains(&format!("## [{version}] - ")));
 }
