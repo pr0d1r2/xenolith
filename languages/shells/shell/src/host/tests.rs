@@ -69,6 +69,18 @@ bash "${VAR:-./scripts/default.sh}"
 }
 
 #[test]
+fn shell_loads_skip_process_substitutions_as_runtime_paths() {
+    let src = "sh <(curl -L https://example.org/install)\n. <(echo true)\n";
+    let loads = ShellHost
+        .loads(src)
+        .unwrap_or_else(|error| panic!("shell loads: {error}"));
+    assert!(
+        loads.is_empty(),
+        "process substitution was reported: {loads:?}"
+    );
+}
+
+#[test]
 fn shell_loads_do_not_treat_bash_in_a_placeholder_command_argument_as_a_load() {
     let src = "@jq@ '{\"command\": \"bash ~/hook.sh\"}' f.json\n";
     let loads = ShellHost
