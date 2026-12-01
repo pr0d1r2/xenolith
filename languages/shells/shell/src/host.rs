@@ -249,6 +249,9 @@ fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &
                 None
             };
             if let Some(word) = candidate
+                // Process substitutions are pipes whose paths exist only at
+                // runtime, not files in the repository (`src/graph:V7`).
+                && word.kind() != "process_substitution"
                 && let Some(path) = resolve_path(text(word, src), vars)
                 && is_path(&path)
             {
