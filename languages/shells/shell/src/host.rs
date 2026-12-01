@@ -224,6 +224,16 @@ fn assignments(src: &str) -> HashMap<&str, &str> {
 
 fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &mut Vec<LoadRef>) {
     if node.kind() == "command" {
+        // An `@placeholder@` command is not valid bash, so tree-sitter
+        // leaves the placeholder as an ERROR and starts a command at its
+        // first quoted argument. Do not interpret that argument as the
+        // command's load path (`src/graph:V7`).
+        if node
+            .prev_named_sibling()
+            .is_some_and(|sibling| matches!(sibling.kind(), "ERROR" | "MISSING"))
+        {
+            return;
+        }
         let name_node = node.child_by_field_name("name");
         let mut cursor = node.walk();
         let args: Vec<_> = node
