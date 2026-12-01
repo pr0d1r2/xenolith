@@ -70,7 +70,8 @@ bash "${VAR:-./scripts/default.sh}"
 
 #[test]
 fn shell_loads_skip_process_substitutions_as_runtime_paths() {
-    let src = "sh <(curl -L https://example.org/install)\n. <(echo true)\n";
+    let src =
+        "sh <(curl -L https://example.org/install)\n. <(echo true)\nsh <(cat scripts/a.sh)\"\"\n";
     let loads = ShellHost
         .loads(src)
         .unwrap_or_else(|error| panic!("shell loads: {error}"));
@@ -78,6 +79,17 @@ fn shell_loads_skip_process_substitutions_as_runtime_paths() {
         loads.is_empty(),
         "process substitution was reported: {loads:?}"
     );
+}
+
+#[test]
+fn shell_loads_keep_quoted_process_substitution_text_as_a_path() {
+    let loads = ShellHost
+        .loads("sh 'scripts/<(literal)'\n")
+        .unwrap_or_else(|error| panic!("shell loads: {error}"));
+    let [load] = loads.as_slice() else {
+        panic!("expected one load, got {loads:?}");
+    };
+    assert_eq!(load.path, Path::new("scripts/<(literal)"));
 }
 
 #[test]
