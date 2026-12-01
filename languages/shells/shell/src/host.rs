@@ -228,12 +228,9 @@ fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &
         // leaves the placeholder as an ERROR and starts a command at its
         // first quoted argument. Do not interpret that argument as the
         // command's load path (`src/graph:V7`).
-        if node
+        let recovered = node
             .prev_named_sibling()
-            .is_some_and(|sibling| matches!(sibling.kind(), "ERROR" | "MISSING"))
-        {
-            return;
-        }
+            .is_some_and(|sibling| matches!(sibling.kind(), "ERROR" | "MISSING"));
         let name_node = node.child_by_field_name("name");
         let mut cursor = node.walk();
         let args: Vec<_> = node
@@ -241,7 +238,7 @@ fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &
             .filter(|n| Some(*n) != name_node)
             .filter(|n| n.kind() != "redirect")
             .collect();
-        if let Some(name) = name_node {
+        if let Some(name) = name_node.filter(|_| !recovered) {
             let command = text(name.named_child(0).unwrap_or(name), src);
             let candidate = if matches!(command, "." | "source" | "bash" | "sh" | "exec") {
                 args.first().copied()
