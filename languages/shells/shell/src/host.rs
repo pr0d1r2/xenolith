@@ -251,7 +251,7 @@ fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &
             if let Some(word) = candidate
                 // Process substitutions are pipes whose paths exist only at
                 // runtime, not files in the repository (`src/graph:V7`).
-                && word.kind() != "process_substitution"
+                && !contains_process_substitution(word)
                 && let Some(path) = resolve_path(text(word, src), vars)
                 && is_path(&path)
             {
@@ -267,6 +267,15 @@ fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &
     for child in node.named_children(&mut cursor) {
         collect_loads(child, src, vars, found);
     }
+}
+
+fn contains_process_substitution(node: Node<'_>) -> bool {
+    if node.kind() == "process_substitution" {
+        return true;
+    }
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor)
+        .any(contains_process_substitution)
 }
 
 fn is_path(value: &str) -> bool {
