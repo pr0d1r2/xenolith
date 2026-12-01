@@ -228,9 +228,10 @@ fn collect_loads(node: Node<'_>, src: &str, vars: &HashMap<&str, &str>, found: &
         // leaves the placeholder as an ERROR and starts a command at its
         // first quoted argument. Do not interpret that argument as the
         // command's load path (`src/graph:V7`).
-        let recovered = node
-            .prev_named_sibling()
-            .is_some_and(|sibling| matches!(sibling.kind(), "ERROR" | "MISSING"));
+        let recovered = node.prev_named_sibling().is_some_and(|sibling| {
+            matches!(sibling.kind(), "ERROR" | "MISSING")
+                && line_start(src, sibling.end_byte()) == line_start(src, node.start_byte())
+        });
         let name_node = node.child_by_field_name("name");
         let mut cursor = node.walk();
         let args: Vec<_> = node

@@ -81,6 +81,17 @@ fn shell_loads_do_not_treat_bash_in_a_placeholder_command_argument_as_a_load() {
 }
 
 #[test]
+fn shell_loads_keep_a_source_command_after_a_placeholder_line() {
+    let loads = ShellHost
+        .loads("@placeholder@\nsource ./lib.sh\n")
+        .unwrap_or_else(|error| panic!("shell loads: {error}"));
+    let [load] = loads.as_slice() else {
+        panic!("expected one load, got {loads:?}");
+    };
+    assert_eq!(load.path, Path::new("./lib.sh"));
+}
+
+#[test]
 fn shell_loads_traverse_nested_substitutions_in_placeholder_commands() {
     let src = "@jq@ \"$(bash ./hook.sh)\" f.json\n";
     let loads = ShellHost
