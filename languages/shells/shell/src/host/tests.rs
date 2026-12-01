@@ -69,6 +69,18 @@ bash "${VAR:-./scripts/default.sh}"
 }
 
 #[test]
+fn shell_loads_do_not_treat_bash_in_a_placeholder_command_argument_as_a_load() {
+    let src = "@jq@ '{\"command\": \"bash ~/hook.sh\"}' f.json\n";
+    let loads = ShellHost
+        .loads(src)
+        .unwrap_or_else(|error| panic!("shell loads: {error}"));
+    assert!(
+        loads.is_empty(),
+        "placeholder argument was reported: {loads:?}"
+    );
+}
+
+#[test]
 fn shell_loads_preserve_literal_expansion_characters() {
     let src = "bash 'scripts/$literal.sh'\nbash \"$UNKNOWN/lib.sh\"\n";
     let loads = ShellHost
