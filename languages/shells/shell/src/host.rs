@@ -291,6 +291,13 @@ fn resolve_path(raw: &str, vars: &HashMap<&str, &str>) -> Option<String> {
     value = value.replace("$(dirname \"$0\")/", "");
     value = value.replace("$(dirname \"${BASH_SOURCE[0]}\")/", "");
     value = expand_known_vars(&value, vars);
+    // A variable can hide a process substitution from the syntax tree of the
+    // command using it. Once expanded, it is still a runtime pipe rather than
+    // a repository path. Keep quoted literal text such as `'<(x).sh'` a path:
+    // only reject syntax that arrived through an expansion.
+    if raw.contains('$') && (value.contains("<(") || value.contains(">(")) {
+        return None;
+    }
     if !single_quoted && (value.contains("$(") || value.contains('`') || value.contains('$')) {
         None
     } else {
