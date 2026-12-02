@@ -16,6 +16,15 @@ use std::path::Path;
 use xenolith_lang_api::{Delim, DelimKind, Error, Guest, GuestEnv, Host, LangId, Site, Span};
 use xenolith_lang_shell::{ShellGuest, ShellHost};
 
+fn loads(src: &str) -> Vec<String> {
+    ShellHost
+        .loads(src)
+        .unwrap_or_else(|e| panic!("loads failed: {e}"))
+        .into_iter()
+        .map(|load| load.path.to_string_lossy().into_owned())
+        .collect()
+}
+
 fn claims(path: &str, head: &str) -> bool {
     ShellHost.claims(Path::new(path), head)
 }
@@ -44,6 +53,12 @@ fn body(src: &str, site: &Site) -> String {
 #[test]
 fn the_host_is_shell() {
     assert_eq!(ShellHost.id(), LangId::Shell);
+}
+
+#[test]
+fn process_substitutions_expanded_from_variables_are_not_loads() {
+    let src = "script=<(generate)/script.sh\nsource \"$script\"\n";
+    assert!(loads(src).is_empty());
 }
 
 #[test]
