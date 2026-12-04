@@ -6,7 +6,7 @@
 //! edges, which is where an off-by-one in a span or a near-miss accepted
 //! as a language name would hide.
 
-use super::{Error, LangId, Span};
+use super::{Error, LangId, Span, base_of, lookalikes};
 
 #[test]
 fn kinship_base_table_has_every_declared_edge() {
@@ -18,6 +18,7 @@ fn kinship_base_table_has_every_declared_edge() {
         (LangId::Postgres, LangId::Sql),
     ];
     for (child, parent) in edges {
+        assert_eq!(base_of(child), Some(parent));
         assert_eq!(child.base_of(), Some(parent));
         assert!(!parent.lookalikes().contains(&child));
     }
@@ -32,6 +33,8 @@ fn kinship_lookalike_table_is_symmetric_and_not_base() {
         (LangId::Pkl, LangId::Nix),
     ];
     for (left, right) in edges {
+        assert!(lookalikes(left).contains(&right));
+        assert!(lookalikes(right).contains(&left));
         assert!(left.lookalikes().contains(&right));
         assert!(right.lookalikes().contains(&left));
         assert_ne!(left.base_of(), Some(right));

@@ -178,25 +178,37 @@ impl LangId {
     /// The language this dialect is based on, if any (`languages:V130`).
     #[must_use]
     pub const fn base_of(self) -> Option<LangId> {
-        match self {
-            Self::Bats => Some(Self::Shell),
-            Self::Gawk => Some(Self::Awk),
-            Self::Gojq | Self::Jaq => Some(Self::Jq),
-            Self::Postgres => Some(Self::Sql),
-            _ => None,
-        }
+        base_of(self)
     }
 
     /// Languages whose surface can be mistaken for `self` (`languages:V131`).
     #[must_use]
     pub const fn lookalikes(self) -> &'static [LangId] {
-        match self {
-            Self::Awk | Self::Jq | Self::Perl => &[Self::Shell],
-            Self::Nix => &[Self::Pkl],
-            Self::Pkl => &[Self::Nix],
-            Self::Shell => &[Self::Awk, Self::Jq, Self::Perl],
-            _ => &[],
-        }
+        lookalikes(self)
+    }
+}
+
+/// The language a dialect is based on, if any (`languages:V130`).
+#[must_use]
+pub const fn base_of(lang: LangId) -> Option<LangId> {
+    match lang {
+        LangId::Bats => Some(LangId::Shell),
+        LangId::Gawk => Some(LangId::Awk),
+        LangId::Gojq | LangId::Jaq => Some(LangId::Jq),
+        LangId::Postgres => Some(LangId::Sql),
+        _ => None,
+    }
+}
+
+/// Languages whose surface can be mistaken for `lang` (`languages:V131`).
+#[must_use]
+pub const fn lookalikes(lang: LangId) -> &'static [LangId] {
+    match lang {
+        LangId::Awk | LangId::Jq | LangId::Perl => &[LangId::Shell],
+        LangId::Nix => &[LangId::Pkl],
+        LangId::Pkl => &[LangId::Nix],
+        LangId::Shell => &[LangId::Awk, LangId::Jq, LangId::Perl],
+        _ => &[],
     }
 }
 
