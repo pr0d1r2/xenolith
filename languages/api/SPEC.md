@@ -53,7 +53,7 @@ V37: missing capability = missing impl, ⊥ default method returning empty. ⊥ 
 
 id|status|task|cites
 T44|.|port per-language tasks onto traits: shell `Host`+`Guest` (`languages/shells/shell:V3`, `languages/shells/shell:V51`), nix `Host` (`languages/ci/nix:V53`), pkl `Host` (`languages/ci/pkl:V52`); each crate runs `laws::check`|`languages/api/src/lens:V34`,V35
-T131|.|kinship table (`base_of`, `lookalikes`) + `claims` refusal ∀ based-on child; test: ∀ base pair parent ⊥ claims child's ext, ∀ lookalike pair both directions present|V33,`languages:V130`,`languages:V131`
+T131|x|kinship table (`base_of`, `lookalikes`) + `claims` refusal ∀ based-on child; test: ∀ base pair parent ⊥ claims child's ext, ∀ lookalike pair both directions present|V33,`languages:V130`,`languages:V131`
 
 ## §B BUGS
 
