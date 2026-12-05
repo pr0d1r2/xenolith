@@ -17,10 +17,12 @@ use crate::graph::{Graph, Options};
 mod tests;
 
 /// Run `xnl graph` from `root` over `scan`, writing to `out` and `err`;
-/// `strict_hosts` is `--strict-hosts` (`src/check:V13`).
+/// `strict_hosts` is `--strict-hosts` (`src/check:V13`) and
+/// `write_baseline` is `--write-baseline` (`src/cli:V103`).
 pub fn run(
     root: &Path,
     scan: &Scan,
+    write_baseline: bool,
     verbose: bool,
     strict_hosts: bool,
     out: &mut impl Write,
@@ -33,6 +35,7 @@ pub fn run(
     let options = Options {
         paths: scan.paths.clone(),
         strict_hosts,
+        write_baseline,
     };
     match crate::graph::graph(root, &config, &options) {
         Ok(graph) => render(&graph, scan.format, verbose, out, err),

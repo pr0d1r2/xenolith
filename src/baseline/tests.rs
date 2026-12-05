@@ -27,7 +27,9 @@ fn parsed(text: &str) -> Baseline {
 }
 
 fn refused(text: &str) -> String {
-    Baseline::parse(text).expect_err("the fixture must be refused")
+    Baseline::parse(text)
+        .err()
+        .unwrap_or_else(|| panic!("the fixture must be refused"))
 }
 
 // ---------------------------------------------------------------------
@@ -122,9 +124,8 @@ fn an_entry_missing_a_field_is_refused() {
 
 #[test]
 fn an_empty_field_is_refused() {
-    let e = refused(
-        "version = 1\n[[entry]]\nfile = \"a.fake\"\nrule = \"xenolith\"\ntext = \"  \"\n",
-    );
+    let e =
+        refused("version = 1\n[[entry]]\nfile = \"a.fake\"\nrule = \"xenolith\"\ntext = \"  \"\n");
     assert!(e.contains("must not be empty"), "{e}");
 }
 
@@ -163,9 +164,8 @@ fn a_config_feedback_rule_is_refused() {
 
 #[test]
 fn matching_is_exact_on_all_three_parts() {
-    let baseline = parsed(
-        "version = 1\n\n[[entry]]\nfile = \"a.fake\"\nrule = \"xenolith\"\ntext = \"h1\"\n",
-    );
+    let baseline =
+        parsed("version = 1\n\n[[entry]]\nfile = \"a.fake\"\nrule = \"xenolith\"\ntext = \"h1\"\n");
     assert!(baseline.matches(&entry("a.fake", Rule::Xenolith, "h1")));
     for (file, rule, text) in [
         ("b.fake", Rule::Xenolith, "h1"),
@@ -361,14 +361,16 @@ fn a_write_refusal_names_the_path() {
     // error says which path -- never a bare "bad".
     let sandbox = Sandbox::new();
     let root = sandbox.plain("r");
-    std::fs::create_dir_all(root.join(FILE)).unwrap_or_else(|e| panic!("mkdir: {e}"));
     let mut run = Run::load(&root, true).unwrap_or_else(|e| panic!("{e}"));
     assert!(run.known(&Key {
         file: "a.fake",
         rule: Rule::Xenolith,
         text: "h",
     }));
-    let e = write(&root, &run).expect_err("a directory is not writable as a file");
+    std::fs::create_dir_all(root.join(FILE)).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    let e = write(&root, &run)
+        .err()
+        .unwrap_or_else(|| panic!("a directory is not writable as a file"));
     assert_eq!(e.path, Path::new(&root).join(FILE));
     assert!(e.to_string().contains(FILE), "{e}");
 }
@@ -378,7 +380,9 @@ fn an_unreadable_file_is_refused_naming_the_path() {
     let sandbox = Sandbox::new();
     let root = sandbox.plain("r");
     std::fs::create_dir_all(root.join(FILE)).unwrap_or_else(|e| panic!("mkdir: {e}"));
-    let e = Run::load(&root, false).expect_err("a directory is not readable as a file");
+    let e = Run::load(&root, false)
+        .err()
+        .unwrap_or_else(|| panic!("a directory is not readable as a file"));
     assert!(matches!(e, BaselineError { .. }));
     assert_eq!(e.path, Path::new(&root).join(FILE));
 }

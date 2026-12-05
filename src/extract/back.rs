@@ -101,6 +101,7 @@ pub(crate) fn loaders(
     let options = graph::Options {
         paths: Vec::new(),
         strict_hosts,
+        write_baseline: false,
     };
     let found =
         graph::graph_with(root, config, &options, langs, git).map_err(ExtractError::Graph)?;

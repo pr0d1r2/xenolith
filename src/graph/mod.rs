@@ -57,6 +57,9 @@ pub struct Options {
     pub paths: Vec<PathBuf>,
     /// `--strict-hosts` (`src/check:V13`).
     pub strict_hosts: bool,
+    /// `--write-baseline`: rewrite `.xenolith-baseline` from what this
+    /// run matched and found (`src/cli:V103`); a whole-tree run only.
+    pub write_baseline: bool,
 }
 
 /// One load that resolves: host file → extract (`src/graph` §I json).
@@ -145,6 +148,10 @@ pub enum GraphError {
         /// The path as discovery kept it.
         path: PathBuf,
     },
+    /// `.xenolith-baseline` could not be read, parsed or written
+    /// (`src:V31`), or `--write-baseline` was asked of a named-path run
+    /// (`src/cli:V103`).
+    Baseline(crate::baseline::BaselineError),
 }
 
 impl GraphError {
@@ -171,6 +178,7 @@ impl fmt::Display for GraphError {
                 "{}: outside the root: xnl graphs the tree it runs in",
                 path.display()
             ),
+            GraphError::Baseline(e) => e.fmt(f),
         }
     }
 }
@@ -186,6 +194,12 @@ impl From<DiscoverError> for GraphError {
 impl From<TreeError> for GraphError {
     fn from(e: TreeError) -> GraphError {
         GraphError::Config(e)
+    }
+}
+
+impl From<crate::baseline::BaselineError> for GraphError {
+    fn from(e: crate::baseline::BaselineError) -> GraphError {
+        GraphError::Baseline(e)
     }
 }
 
@@ -223,7 +237,8 @@ pub(crate) fn graph_with(
         Verb::Graph,
         names.iter().map(String::as_str),
     )?;
-    let mut scan = Scan::new(root, langs);
+    let mut baseline = crate::baseline::Run::load(root, options.write_baseline)?;
+    let mut scan = Scan::new(root, langs, &mut baseline);
     for warning in candidates.warnings {
         scan.report.warn(warning);
     }
@@ -239,7 +254,7 @@ pub(crate) fn graph_with(
     }
     let judged = judge::judge(root, &tree, langs, &scan.loads);
     scan.judged(judged);
-    Ok(scan.finish(options.paths.is_empty()))
+    scan.finish(root, options.paths.is_empty())
 }
 
 /// A path discovery kept outside the root: absolute, or climbing out.

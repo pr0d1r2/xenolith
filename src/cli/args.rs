@@ -93,7 +93,13 @@ pub enum Verb {
     /// `--version` / `-V`.
     Version,
     /// `xnl check`: detect embeds (`src/check:V152`).
-    Check(Scan),
+    Check {
+        /// Paths and format.
+        scan: Scan,
+        /// `--write-baseline`: record what the run found as known
+        /// (`src/cli:V103`).
+        write_baseline: bool,
+    },
     /// `xnl extract`: move embeds into files of their own.
     Extract {
         /// `--write`: apply rather than print the diff.
@@ -105,7 +111,13 @@ pub enum Verb {
         targets: Vec<Target>,
     },
     /// `xnl graph`: host to extract load edges.
-    Graph(Scan),
+    Graph {
+        /// Paths and format.
+        scan: Scan,
+        /// `--write-baseline`: record what the run found as known
+        /// (`src/cli:V103`).
+        write_baseline: bool,
+    },
     /// `xnl inline`: extracts put back into their hosts
     /// (`src/extract:V101`).
     Inline {
@@ -148,9 +160,9 @@ impl Verb {
     pub const fn name(&self) -> &'static str {
         match self {
             Verb::Version => "--version",
-            Verb::Check(_) => "check",
+            Verb::Check { .. } => "check",
             Verb::Extract { .. } => "extract",
-            Verb::Graph(_) => "graph",
+            Verb::Graph { .. } => "graph",
             Verb::Inline { .. } => "inline",
             Verb::Lint { .. } => "lint",
             Verb::Langs { .. } => "langs",
@@ -182,6 +194,7 @@ enum Flag {
     StrictHosts,
     Format,
     Write,
+    WriteBaseline,
     Relocate,
     Fix,
     TrustConfig,
@@ -195,6 +208,7 @@ impl Flag {
             Flag::StrictHosts => "--strict-hosts",
             Flag::Format => "--format",
             Flag::Write => "--write",
+            Flag::WriteBaseline => "--write-baseline",
             Flag::Relocate => "--relocate",
             Flag::Fix => "--fix",
             Flag::TrustConfig => "--trust-config",
@@ -231,7 +245,12 @@ const GRAMMARS: &[Grammar] = &[
     Grammar {
         kind: Kind::Check,
         verb: "check",
-        flags: &[Flag::Verbose, Flag::StrictHosts, Flag::Format],
+        flags: &[
+            Flag::Verbose,
+            Flag::StrictHosts,
+            Flag::Format,
+            Flag::WriteBaseline,
+        ],
         formats: SCANNING,
     },
     Grammar {
@@ -248,7 +267,12 @@ const GRAMMARS: &[Grammar] = &[
     Grammar {
         kind: Kind::Graph,
         verb: "graph",
-        flags: &[Flag::Verbose, Flag::StrictHosts, Flag::Format],
+        flags: &[
+            Flag::Verbose,
+            Flag::StrictHosts,
+            Flag::Format,
+            Flag::WriteBaseline,
+        ],
         formats: SCANNING,
     },
     Grammar {
@@ -330,8 +354,14 @@ pub fn parse<A: AsRef<OsStr>>(args: &[A]) -> Result<Invocation, Usage> {
     };
     let seen = read_flags(grammar, rest)?;
     let verb = match grammar.kind {
-        Kind::Check => Verb::Check(seen.scan()),
-        Kind::Graph => Verb::Graph(seen.scan()),
+        Kind::Check => Verb::Check {
+            scan: seen.scan(),
+            write_baseline: seen.has(Flag::WriteBaseline),
+        },
+        Kind::Graph => Verb::Graph {
+            scan: seen.scan(),
+            write_baseline: seen.has(Flag::WriteBaseline),
+        },
         Kind::Lint => Verb::Lint {
             fix: seen.has(Flag::Fix),
             trust_config: seen.has(Flag::TrustConfig),
