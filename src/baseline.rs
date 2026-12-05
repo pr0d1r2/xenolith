@@ -159,16 +159,14 @@ impl Baseline {
                 other => return Err(format!("{other}: unknown key")),
             }
         }
-        let supported: Vec<String> = VERSIONS.iter().map(ToString::to_string).collect();
-        let supported = supported.join(", ");
-        match version {
-            Some(v) if VERSIONS.contains(&v) => {}
-            Some(v) => {
-                return Err(format!(
-                    "version: unknown version {v}; supported: {supported}"
-                ));
-            }
-            None => return Err(format!("version: missing; supported: {supported}")),
+        // `parse_version` has already refused every version outside the
+        // supported set, so an unknown one cannot reach here.
+        if version.is_none() {
+            let supported: Vec<String> = VERSIONS.iter().map(ToString::to_string).collect();
+            return Err(format!(
+                "version: missing; supported: {}",
+                supported.join(", ")
+            ));
         }
         Ok(baseline)
     }
