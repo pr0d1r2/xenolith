@@ -96,6 +96,12 @@ fn an_unknown_version_is_refused() {
 }
 
 #[test]
+fn a_version_that_is_not_a_whole_number_is_refused() {
+    let e = refused("version = \"one\"\n");
+    assert!(e.contains("a whole number"), "{e}");
+}
+
+#[test]
 fn an_unknown_key_is_refused() {
     // A key the tool half-understands is a rule the user believes is in
     // force (`src/config` §G), so globs, reasons and positions are all
@@ -292,7 +298,9 @@ fn a_written_file_reads_back_as_what_it_holds() {
         ("b.fake", Rule::DanglingLoad, "gone.sh"),
         // The quoting is the part everyone gets wrong: a quote, a
         // backslash, a newline in a text must read back as themselves.
-        ("c.fake", Rule::OrphanExtract, "say \"hi\" \\ \n\t"),
+        // A carriage return and a byte below a space go the escape route,
+        // not the push route.
+        ("c.fake", Rule::OrphanExtract, "say \"hi\" \\ \n\r\u{1}\t"),
     ];
     for (file, rule, text) in texts {
         assert!(
