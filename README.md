@@ -209,11 +209,11 @@ To run it on every commit -- from hk, lefthook, or a flake check -- see
 
 | command | what it does |
 |---|---|
-| `xnl check [--format human\|json] [paths...]` | report every non-trivial embed |
+| `xnl check [--format human\|json] [--write-baseline] [paths...]` | report every non-trivial embed |
 | `xnl extract [--write] <path>[:line]...` | print the diff that moves each embed into its own file; `--write` applies it |
 | `xnl extract --relocate [--write] <host>[:line]...` | move extracts the config now places elsewhere, and rewrite their loads |
 | `xnl inline [--write] <extract>...` | put an extract that has become trivial back into its host (refused for a shared extract) |
-| `xnl graph [--format human\|json] [paths...]` | list host → extract loads; flag dangling loads and orphaned extracts |
+| `xnl graph [--format human\|json] [--write-baseline] [paths...]` | list host → extract loads; flag dangling loads and orphaned extracts |
 | `xnl lint [--fix] [--trust-config] [--sites] [--format human\|json] [paths...]` | run each language's linters over extracts and host files; `--sites` lints embeds in place and reports at the host's line |
 | `xnl langs [--format human\|json]` | list every language xenolith knows, and whether this build has it |
 | `xnl migrate [--write]` | turn legacy `.<lang>-embedded-shell-allowlist` files into `xenolith.toml` ([migration guide](docs/MIGRATION.md)) |
@@ -224,7 +224,27 @@ claims is an error instead of being skipped). With no paths, a verb scans
 every file `git ls-files` lists. Output is silent on success.
 
 Rule ids in output: `xenolith` (an embed), `dangling-load`,
-`orphan-extract`, `stale-allow`, `stale-exclude`, `host-parse-error`.
+`orphan-extract`, `stale-allow`, `stale-exclude`, `host-parse-error`;
+warnings carry `loads-unsupported`, `stale-baseline` and
+`baseline-written`.
+
+### Known violations: `.xenolith-baseline`
+
+A false positive, or old debt, in a file nobody touched should not block
+every push. Commit a baseline and the two reporting verbs skip what it
+lists and fail only on what is new:
+
+```console
+$ xnl graph --write-baseline
+$ git add .xenolith-baseline
+```
+
+One `[[entry]]` per finding, keyed by file, rule and the finding's text
+-- never a line number, so an edit elsewhere keeps the entry valid.
+`--write-baseline` needs a whole-tree run and refreshes the file;
+an entry no run matches any more is reported as `stale-baseline`, so
+the file only shrinks. Three rules can be baselined: `dangling-load`,
+`orphan-extract` and `xenolith`.
 
 Planned, not in this build: `--format sarif` (`src/cli:T103`, refused with
 exit 2 today) and `xnl init` (`src/cli:T96`).
