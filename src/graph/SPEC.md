@@ -37,6 +37,7 @@ V72: orphan scan & load resolution ⊥ follow symlinks; load resolving through s
 V98: extract whose path ≠ path current placement config would give (layout change, renamed sink) → warning `misplaced-extract` naming expected path.
 V100: extract whose body is trivial for its guest (incl. threshold) → warning `inlineable-extract`.
 V101: `[[keep]]` with a non-empty reason suppresses `inlineable-extract` for matching extracts without excluding them from graph resolution or orphan checks.
+V102: `xnl graph` honors `.xenolith-baseline` (`src:V31`): a `dangling-load` or `orphan-extract` an entry covers is ⊥ reported & ⊥ counted by the exit; an entry ⊥ matched on a whole-tree run → warning `stale-baseline` (`src:V33`).
 
 ## §T TASKS
 

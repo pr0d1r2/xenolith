@@ -38,6 +38,7 @@ sib|dev|repo-maintaining tooling, `publish = false`: README generated blocks, th
 ## §I INTERFACES
 
 - lib: `xenolith::check(&Path, &Config, &check::Options) -> Result<Report, CheckError>` (`Config` = root's; nested `xenolith.toml` read by the engine, per file `src/config` §I; `Options` = paths; `Report` = sorted violations + warnings; `CheckError` = the exit-2 refusals: discovery, nested config, missing guest), `xenolith::extract(...) -> Edit`, `xenolith::graph(...) -> Graph`.
+- lib: `xenolith::baseline`: `.xenolith-baseline` at the root (`src:V31`) parsed, matched, judged stale, written; `xnl check` & `xnl graph` consult it (`src/check:V153`, `src/graph:V102`).
 
 ## §V INVARIANTS
 
@@ -46,6 +47,9 @@ V11: deterministic: output order sorted (file, line, col); json byte-stable acro
 V12: CPU only, offline: test runs w/ network disabled; ⊥ `reqwest`/`ureq`/`hyper` in dep tree (cargo-deny ban).
 V18: `rust-version` ≡ pinned rustc minor; CI asserts.
 V30: ∀ `lang-*` feature toggleable: build + test green w/ each feature alone & w/ none (`cargo hack --each-feature`). language compiled out → its files unclaimed per `src/check:V13`; strict → exit 2 message names missing feature `lang-<lang>`. ⊥ `cfg` leak: engine code ⊥ names a language outside its feature gate.
+V31: `.xenolith-baseline` at the repo root holds known violations, one `[[entry]]` keyed (file, rule, text) — never a position (`src/config:V10`'s reading): `dangling-load` text = the load path as written, `orphan-extract` text = the extract path, `xenolith` text = the body hash (`src/config:V10`). `xnl check` & `xnl graph` drop a violation an entry covers ∴ fail only on new ones; matching exact on ∀ three parts; a file that does not parse exits 2, ⊥ skipped (`src/check:V153`, `src/graph:V102`).
+V32: baselineable rules = `dangling-load`, `orphan-extract`, `xenolith` — the findings about content, ⊥ config feedback (`stale-*`): any other rule in the file is a parse error.
+V33: an entry no violation matched on a whole-tree run is stale: warning `stale-baseline`; `--write-baseline` (`src/cli:V103`) replaces the file with what the run matched ∪ found ∴ the file only shrinks.
 
 ## §T TASKS
 

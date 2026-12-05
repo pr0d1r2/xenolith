@@ -20,9 +20,9 @@ sib|src/registry|language registry: `hosts()`, `guests()`, feature gates, featur
 
 ## §I INTERFACES
 
-- cmd: `xnl check [--format human|json|sarif] [paths...]` → detect embeds; exit 1 ∃ violation.
+- cmd: `xnl check [--format human|json|sarif] [--write-baseline] [paths...]` → detect embeds; exit 1 ∃ violation.
 - cmd: `xnl extract [--write] [--relocate] <path>[:line]...` → move embed to extract file, rewrite host to load it; ≥1 path, each ∀ its sites or one `:line`; default = print unified diff (all paths, sorted); exit 1 if diff non-empty.
-- cmd: `xnl graph [--format human|json|sarif] [paths...]` → host → extract load edges; flags orphan extracts & dangling loads.
+- cmd: `xnl graph [--format human|json|sarif] [--write-baseline] [paths...]` → host → extract load edges; flags orphan extracts & dangling loads.
 - cmd: `xnl lint [--fix] [--sites] [paths...]` → run ∀ configured check ∀ extract by language; `--fix` runs fixers then re-checks, extracts only; `--sites` also lints in-host sites in place (`src/lint:V93`); missing binary = error, ⊥ skip.
 - cmd: `xnl langs [--format human|json]` → ∀ known language (`LangId`): role host \| guest \| both, compiled in (feature `lang-<lang>` on) y/n, sinks, delimiter kinds, load idiom, default linter.
 - flag: `--verbose` ∀ verb; silence = success otherwise.
@@ -46,6 +46,7 @@ sib|src/registry|language registry: `hosts()`, `guests()`, feature gates, featur
 
 V24: exit codes stable: 0 ok, 1 violation, 2 usage/config/unsupported. json schema versioned (`"schema": 1`): ONE number ∀ verbs; any shape change in any verb bumps it.
 V102: `--format sarif` = SARIF 2.1.0: rule id → `ruleId`, `file:line:col` → `physicalLocation`, `why` → `message`, `Mechanical` direction → `fixes` when diff known; lint findings keep tool `code` as `ruleId` under tool's own `run`; deterministic like `src:V11`.
+V103: `--write-baseline` (check | graph): whole-tree only, else exit 2 naming why (a named-path run would drop ∀ other file's entries); rewrites `.xenolith-baseline` (`src:V31`) from the violations the run matched ∪ found, sorted & deduped, and drops a recorded violation from the report ∴ exit 0 unless something ⊥ baselineable remains (e.g. `host-parse-error`); warning `baseline-written`.
 
 ## §T TASKS
 
