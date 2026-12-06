@@ -79,7 +79,7 @@ fn ran(root: &Path, paths: &[&str], format: OutputFormat) -> (u8, String, String
     };
     let mut out = Vec::new();
     let mut err = Vec::new();
-    let code = run(root, &scan, false, false, &mut out, &mut err);
+    let code = run(root, &scan, false, false, false, &mut out, &mut err);
     (
         code,
         String::from_utf8_lossy(&out).into_owned(),
@@ -149,4 +149,32 @@ fn a_named_extract_alone_is_clean_and_silent() {
     write(&root, "a.sh", "echo\n");
     let (code, out, err) = ran(&root, &["a.sh"], OutputFormat::Human);
     assert_eq!((code, out.as_str(), err.as_str()), (0, "", ""));
+}
+
+// ---------------------------------------------------------------------
+// `--write-baseline` (`src:V31`, `src/cli:V103`)
+// ---------------------------------------------------------------------
+
+fn xnl(root: &std::path::Path, args: &[&str]) -> (u8, String, String) {
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let code = crate::cli::run_in(root, args, &mut out, &mut err);
+    (
+        code,
+        String::from_utf8_lossy(&out).into_owned(),
+        String::from_utf8_lossy(&err).into_owned(),
+    )
+}
+
+#[test]
+fn write_baseline_with_a_named_path_is_exit_two() {
+    // The rewrite is the file only shrinking (`src:V33`); a named-path
+    // run cannot know what the other files' entries should be.
+    let sandbox = Sandbox::new();
+    let root = sandbox.plain("r");
+    write(&root, "x.sh", "echo\n");
+    let (code, out, err) = xnl(&root, &["graph", "--write-baseline", "x.sh"]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty(), "{out:?}");
+    assert!(err.contains("whole-tree"), "{err}");
 }

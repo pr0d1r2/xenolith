@@ -504,6 +504,7 @@ fn flagged(
     let check_options = check::Options {
         paths: names.iter().map(PathBuf::from).collect(),
         strict_hosts: options.strict_hosts,
+        write_baseline: false,
     };
     let report = check::check_with(root, config, &check_options, langs, git)?;
     edit.warnings.extend(report.warnings().iter().cloned());

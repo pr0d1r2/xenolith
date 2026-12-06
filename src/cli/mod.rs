@@ -66,9 +66,9 @@ pub const EXIT_USAGE: u8 = 2;
 const USAGE: &str = "\
 usage: xnl <verb> [flags] [paths...]
 
-  xnl check   [--format human|json|sarif] [paths...]
+  xnl check   [--format human|json|sarif] [--write-baseline] [paths...]
   xnl extract [--write] [--relocate] <path>[:line]...
-  xnl graph   [--format human|json|sarif] [paths...]
+  xnl graph   [--format human|json|sarif] [--write-baseline] [paths...]
   xnl inline  [--write] <extract>...
   xnl lint    [--fix] [--trust-config] [--sites] [--format human|json|sarif] [paths...]
   xnl langs   [--format human|json]
@@ -144,20 +144,28 @@ fn dispatch(
             let _ = out.write_all(text.as_bytes());
             EXIT_OK
         }
-        Verb::Check(scan) => sarif(err, "check", scan).unwrap_or_else(|| {
+        Verb::Check {
+            scan,
+            write_baseline,
+        } => sarif(err, "check", scan).unwrap_or_else(|| {
             check::run(
                 root,
                 scan,
+                *write_baseline,
                 invocation.verbose,
                 invocation.strict_hosts,
                 out,
                 err,
             )
         }),
-        Verb::Graph(scan) => sarif(err, "graph", scan).unwrap_or_else(|| {
+        Verb::Graph {
+            scan,
+            write_baseline,
+        } => sarif(err, "graph", scan).unwrap_or_else(|| {
             graph::run(
                 root,
                 scan,
+                *write_baseline,
                 invocation.verbose,
                 invocation.strict_hosts,
                 out,
