@@ -6,3 +6,4 @@
 # <full commit id> <reason>
 6783bb92c328af064ba18443f7bedc335c4bca9f squash merge of #39 (scripts/guard:B4); RED-first commits are PR #39's own: c170aaa before ab0ea21 (bats-ready.sh), f4fa9d2 before 89f368e (crate-metadata.sh)
 ea0b8b90db552e57ecc9f29bfc164b14ed384467 grafted root of the working clone (scripts/guard:B5); every file lands in one `fix:` commit with no parent, so no `test:` commit can precede it; RED-first history lives in the upstream repository
+fe7937606a991f1b06be9626ac4a49fad3961aa5 grafted root of the working clone (scripts/guard:B6); every file lands in one `fix:` commit with no parent, so no `test:` commit can precede it; RED-first history lives in the upstream repository
