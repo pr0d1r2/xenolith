@@ -340,9 +340,14 @@ fn a_written_file_reads_back_as_what_it_holds() {
         ("b.fake", Rule::DanglingLoad, "gone.sh"),
         // The quoting is the part everyone gets wrong: a quote, a
         // backslash, a newline in a text must read back as themselves.
-        // A carriage return and a byte below a space go the escape route,
-        // not the push route.
-        ("c.fake", Rule::OrphanExtract, "say \"hi\" \\ \n\r\u{1}\t"),
+        // A carriage return, a byte below a space and DEL go the escape
+        // route, not the push route -- a literal DEL is not a basic
+        // string character, so the file would not read back at all.
+        (
+            "c.fake",
+            Rule::OrphanExtract,
+            "say \"hi\" \\ \n\r\u{1}\t\u{7F}",
+        ),
     ];
     for (file, rule, text) in texts {
         assert!(
