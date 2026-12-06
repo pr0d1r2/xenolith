@@ -241,10 +241,11 @@ $ git add .xenolith-baseline
 
 One `[[entry]]` per finding, keyed by file, rule and the finding's text
 -- never a line number, so an edit elsewhere keeps the entry valid.
-`--write-baseline` needs a whole-tree run and refreshes the file;
-an entry no run matches any more is reported as `stale-baseline`, so
-the file only shrinks. Three rules can be baselined: `dangling-load`,
-`orphan-extract` and `xenolith`.
+`--write-baseline` needs a whole-tree run and refreshes the file,
+recording what the run finds and dropping the entries nothing
+matches any more; such an entry is reported as `stale-baseline`,
+so the file can grow as well as shrink. Three rules can be
+baselined: `dangling-load`, `orphan-extract` and `xenolith`.
 
 Planned, not in this build: `--format sarif` (`src/cli:T103`, refused with
 exit 2 today) and `xnl init` (`src/cli:T96`).

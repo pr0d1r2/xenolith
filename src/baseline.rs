@@ -305,8 +305,10 @@ fn render<'a>(entries: impl Iterator<Item = &'a Entry>) -> String {
          # One [[entry]] per finding, keyed by file, rule and text -- never\n\
          # a line number, so an edit elsewhere keeps the entry valid.\n\
          # `xnl check --write-baseline` and `xnl graph --write-baseline`\n\
-         # refresh this file; an entry no run matches any more is reported\n\
-         # as stale-baseline, so the file only shrinks.\n",
+         # refresh this file, recording what the run finds and dropping\n\
+         # the entries nothing matches any more; such an entry is\n\
+         # reported as stale-baseline, so the file can grow as well as\n\
+         # shrink.\n",
     );
     out.push_str("version = 1\n");
     for entry in entries {
