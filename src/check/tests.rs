@@ -2333,6 +2333,36 @@ fn writing_the_baseline_records_the_fresh_violation() {
 }
 
 #[test]
+fn a_dangling_load_entry_is_the_other_engines_debt() {
+    // `src:V33`: `check` judges only `xenolith`, so a `dangling-load`
+    // entry is `graph`'s debt -- never stale here, and carried over by
+    // the rewrite so the next `graph` run still skips it.
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    write(
+        &root,
+        crate::baseline::FILE,
+        "version = 1\n\n[[entry]]\nfile = \"gone.sh\"\nrule = \"dangling-load\"\n\
+         text = \"gone.sh\"\n",
+    );
+    sandbox.run_git(&root, &["add", "."]);
+    let report = whole(&sandbox, &root, &options(&[], true)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(report.violations().is_empty(), "{report:?}");
+    let codes: Vec<&str> = report.warnings().iter().map(|w| w.code.as_str()).collect();
+    assert_eq!(codes, vec![crate::baseline::WRITTEN]);
+    let text =
+        std::fs::read_to_string(root.join(crate::baseline::FILE)).unwrap_or_else(|e| panic!("{e}"));
+    let written = crate::baseline::Baseline::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        written
+            .iter()
+            .any(|e| e.rule == Rule::DanglingLoad && e.file == "gone.sh"),
+        "{text}"
+    );
+}
+
+#[test]
 fn writing_the_baseline_needs_a_whole_tree_run() {
     let sandbox = Sandbox::new();
     let root = sandbox.repo("r");

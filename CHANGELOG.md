@@ -39,11 +39,13 @@ accidentally put `main` back at `0.2.0`.
 
 - `xnl check` and `xnl graph` honour a committed
   `.xenolith-baseline`: known violations by file, rule and finding
-  text, skipped so the run fails only on what is new. A
-  `--write-baseline` whole-tree run writes or refreshes the file,
-  recording what the run finds and dropping the entries nothing
-  matches any more; such an entry is reported as `stale-baseline`,
-  so the file can grow as well as shrink.
+  text, skipped so the run fails only on what is new. Each verb
+  judges only its own rules, so an entry of the other verb's rules is
+  never reported stale and a `--write-baseline` whole-tree run
+  carries it over untouched while recording what the run finds and
+  dropping the judged entries nothing matches any more; such an
+  entry is reported as `stale-baseline`, so the file can grow as
+  well as shrink.
 
 ## [0.2.1] - 2026-11-10
 

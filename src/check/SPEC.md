@@ -24,7 +24,7 @@ V42: guest compiled out: site whose `guest` ∉ `guests()` → per `[langs] miss
 V95: scan parallel per file, results merged then sorted (`src:V11`) ∴ output byte-identical to serial run; `--jobs N` (default cores).
 V120: scan throughput recorded (files/s over the M2 corpus & a synthetic large tree); regression beyond recorded budget = warning `slow-scan`, ⊥ gate failure (timing noise); budget raise only w/ Why.
 V152: `xenolith::check` = ONE engine: candidates (`src/discover:V57`, `src/discover:V128`, `src/config:V79`) → registry hosts claim (`src/registry:V41`, V13) → `Host::sites` → guest ∈ `guests()` (V42) → `Guest::trivial` relaxed by `[threshold]` (`src/config:V55`) → non-trivial ∧ ⊥ `[[allow]]` → `Violation` (`src:V1`); unmatched allow → `stale-allow` (`src/config:V9`). `src/cli` renders & maps exit codes only.
-V153: `xnl check` honors `.xenolith-baseline` (`src:V31`): a `xenolith` an entry covers is ⊥ reported & ⊥ counted by the exit; an entry ⊥ matched on a whole-tree run → warning `stale-baseline` (`src:V33`).
+V153: `xnl check` honors `.xenolith-baseline` (`src:V31`): a `xenolith` an entry covers is ⊥ reported & ⊥ counted by the exit; a `xenolith` entry ⊥ matched on a whole-tree run → warning `stale-baseline` (`src:V33`); an entry of another rule is ⊥ judged here — never stale, preserved by a writing run.
 
 ## §T TASKS
 

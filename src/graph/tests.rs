@@ -973,6 +973,59 @@ fn writing_the_baseline_records_the_dangling_load_and_the_orphan() {
 }
 
 #[test]
+fn a_xenolith_entry_is_the_other_engines_debt() {
+    // `src:V33`: `graph` judges the load rules only, so a `xenolith`
+    // entry is `check`'s debt -- never stale here.
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("a.fake", "xenolith", "h0"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), false).unwrap_or_else(|e| panic!("{e}"));
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert!(!codes.contains(&super::super::baseline::STALE), "{codes:?}");
+}
+
+#[test]
+fn writing_the_baseline_preserves_the_check_engines_entries() {
+    // `src:V33`: the rewrite drops what `graph` judged stale, and
+    // carries over a `xenolith` entry untouched, so the next `check`
+    // run still skips it.
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("x.fake", "xenolith", "h0"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), true).unwrap_or_else(|e| panic!("{e}"));
+    assert!(graph.report.violations().is_empty(), "{:?}", graph.report);
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert_eq!(codes, vec![super::super::baseline::WRITTEN]);
+    let text = std::fs::read_to_string(root.join(super::super::baseline::FILE))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let baseline = super::super::baseline::Baseline::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        baseline
+            .iter()
+            .any(|e| e.rule == Rule::Xenolith && e.file == "x.fake"),
+        "{text}"
+    );
+}
+
+#[test]
 fn writing_the_baseline_needs_a_whole_tree_run() {
     let sandbox = Sandbox::new();
     let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);

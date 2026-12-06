@@ -26,17 +26,22 @@
 //! than carrying an entry that could never shrink.
 //!
 //! Entries that no longer match are the file shrinking, not growing: a
-//! whole-tree run that is not writing the file warns `stale-baseline` per
-//! unmatched entry (`src:V33`), and `--write-baseline` (`src/cli:V103`)
-//! replaces the file with what the run matched and found. Parsing follows
-//! the config's rule (`src/config` §G): REFUSE, never skip -- a file this
-//! module half-understands is debt the user believes is recorded, so
-//! anything else is an error the caller maps to exit 2.
+//! whole-tree run that is not writing the file warns `stale-baseline`
+//! per unmatched entry of a rule it judges (`src:V33`), and
+//! `--write-baseline` (`src/cli:V103`) replaces the file with what the
+//! run matched and found, the other engine's entries carried over
+//! untouched. Parsing follows the config's rule (`src/config` §G):
+//! REFUSE, never skip -- a file this module half-understands is debt the
+//! user believes is recorded, so anything else is an error the caller
+//! maps to exit 2.
 //!
 //! The engines hold the run state through [`Run`]: which entries the run
-//! consumed, what a writing run records, and what is left stale. Nothing
-//! here reads a config or a language: the file and the keys are all there
-//! is.
+//! consumed, what a writing run records, and what is left stale. Each
+//! engine judges only its own rules (`src:V32`) -- `check` the
+//! `xenolith` rule, `graph` the `dangling-load` and `orphan-extract`
+//! rules -- so an entry of any other rule is outside the run's judgment:
+//! never stale, and preserved by a writing run. Nothing here reads a
+//! config or a language: the file and the keys are all there is.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -189,17 +194,22 @@ impl Baseline {
 /// The baseline state of ONE run: what the run consumed, what a writing
 /// run records, and what is left stale.
 ///
-/// The engines create it with [`Run::load`] before they scan, ask it
-/// [`Run::known`] for each violation they would report, and read
-/// [`Run::stale`] and [`Run::entries`] at the end. `known` answers for
-/// both modes: an entry in the file covers the violation, and a run
-/// writing the baseline records the violation as known debt even when no
-/// entry does yet -- either way it is dropped from the report, which is
-/// what makes `--write-baseline` a green command that records (`src/cli:V103`).
+/// The engines create it with [`Run::load`] -- naming the rules they
+/// judge -- before they scan, ask it [`Run::known`] for each violation
+/// they would report, and read [`Run::stale`] and [`Run::entries`] at
+/// the end. `known` answers for both modes: an entry in the file covers
+/// the violation, and a run writing the baseline records the violation
+/// as known debt even when no entry does yet -- either way it is dropped
+/// from the report, which is what makes `--write-baseline` a green
+/// command that records (`src/cli:V103`).
 #[derive(Debug, Clone, Default)]
 pub struct Run {
     baseline: Option<Baseline>,
     write: bool,
+    /// The rules this run judges (`src:V32`): an entry of any other rule
+    /// is outside the run's judgment -- never matched, never stale, and
+    /// preserved by a writing run.
+    judged: BTreeSet<Rule>,
     /// Entries a violation of this run matched, for [`Run::stale`].
     matched: BTreeSet<Entry>,
     /// What the file holds after this run: what it matched and, when
@@ -209,24 +219,29 @@ pub struct Run {
 
 impl Run {
     /// The baseline at `root`, or an empty run when there is none.
-    /// `write` is `--write-baseline` (`src/cli:V103`).
+    /// `write` is `--write-baseline` (`src/cli:V103`); `judged` is the
+    /// rules this run judges (`src:V32`) -- entries of any other rule
+    /// stand outside its judgment.
     ///
     /// # Errors
     ///
     /// [`BaselineError`] when the file exists but cannot be read or does
     /// not parse (`src:V31`, exit 2).
-    pub fn load(root: &Path, write: bool) -> Result<Run, BaselineError> {
+    pub fn load(root: &Path, write: bool, judged: &[Rule]) -> Result<Run, BaselineError> {
         let path = root.join(FILE);
+        let judged: BTreeSet<Rule> = judged.iter().copied().collect();
         match fs::read_to_string(&path) {
             Ok(text) => Baseline::parse(&text)
                 .map(|baseline| Run {
                     baseline: Some(baseline),
                     write,
+                    judged,
                     ..Run::default()
                 })
                 .map_err(|message| BaselineError { path, message }),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Run {
                 write,
+                judged,
                 ..Run::default()
             }),
             Err(e) => Err(BaselineError {
@@ -263,22 +278,32 @@ impl Run {
         self.write
     }
 
-    /// Every entry no violation of this run matched, in file order
-    /// (`src:V33`). A run writing the baseline reports none: the rewrite
+    /// Every entry of a rule this run judges that no violation of the
+    /// run matched, in file order (`src:V33`). An entry of a rule the
+    /// run does not judge is the other engine's debt -- never stale
+    /// here. A run writing the baseline reports none: the rewrite
     /// itself drops them, and the diff says what went.
     pub fn stale(&self) -> impl Iterator<Item = &Entry> {
+        let judged = &self.judged;
         let matched = &self.matched;
         self.baseline
             .iter()
             .flat_map(|baseline| baseline.entries.iter())
-            .filter(move |entry| !matched.contains(entry))
+            .filter(move |entry| judged.contains(&entry.rule) && !matched.contains(entry))
     }
 
-    /// Every entry the file would hold after this run: what it matched
-    /// and, when writing, what it found -- deduped and sorted, the write
-    /// order (`src/cli:V103`).
+    /// Every entry the file would hold after this run: what it matched,
+    /// what a writing run found, and the entries of rules the run does
+    /// not judge, preserved -- deduped and sorted, the write order
+    /// (`src/cli:V103`).
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {
-        self.kept.iter()
+        let judged = &self.judged;
+        self.kept.iter().chain(
+            self.baseline
+                .iter()
+                .flat_map(|baseline| baseline.entries.iter())
+                .filter(move |entry| !self.kept.contains(entry) && !judged.contains(&entry.rule)),
+        )
     }
 }
 

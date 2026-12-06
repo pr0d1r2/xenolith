@@ -269,7 +269,10 @@ pub(crate) fn check_with(
     for warning in candidates.warnings {
         report.warn(warning);
     }
-    let mut baseline = crate::baseline::Run::load(root, options.write_baseline)?;
+    // `check` judges only the `xenolith` rule (`src:V32`): the other
+    // engine's entries are outside this run's judgment, never stale and
+    // preserved by a writing run (`src:V33`).
+    let mut baseline = crate::baseline::Run::load(root, options.write_baseline, &[Rule::Xenolith])?;
     let mut seen = Vec::new();
     let mut scanned = BTreeSet::new();
     for file in &candidates.files {

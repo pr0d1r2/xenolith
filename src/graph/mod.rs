@@ -32,7 +32,7 @@ use crate::cli::EXIT_USAGE;
 use crate::config::tree::file_in;
 use crate::config::{Config, Tree, TreeError, Verb};
 use crate::discover::{DiscoverError, discover_with};
-use crate::model::{Report, SCHEMA};
+use crate::model::{Report, Rule, SCHEMA};
 use crate::registry;
 
 pub mod judge;
@@ -237,7 +237,14 @@ pub(crate) fn graph_with(
         Verb::Graph,
         names.iter().map(String::as_str),
     )?;
-    let mut baseline = crate::baseline::Run::load(root, options.write_baseline)?;
+    // `graph` judges only the load rules (`src:V32`): the other
+    // engine's entries are outside this run's judgment, never stale and
+    // preserved by a writing run (`src:V33`).
+    let mut baseline = crate::baseline::Run::load(
+        root,
+        options.write_baseline,
+        &[Rule::DanglingLoad, Rule::OrphanExtract],
+    )?;
     let mut scan = Scan::new(root, langs, &mut baseline);
     for warning in candidates.warnings {
         scan.report.warn(warning);

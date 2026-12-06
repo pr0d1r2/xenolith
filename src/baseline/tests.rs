@@ -189,12 +189,18 @@ fn matching_is_exact_on_all_three_parts() {
 // the run state (`src:V33`)
 // ---------------------------------------------------------------------
 
-fn run_with(text: Option<&str>, sandbox: &Sandbox, write: bool) -> Run {
+fn run_with(text: Option<&str>, sandbox: &Sandbox, write: bool, judged: &[Rule]) -> Run {
     let root = sandbox.plain("r");
     if let Some(text) = text {
         put(&root, FILE, text);
     }
-    Run::load(&root, write).unwrap_or_else(|e| panic!("baseline loads: {e}"))
+    Run::load(&root, write, judged).unwrap_or_else(|e| panic!("baseline loads: {e}"))
+}
+
+/// The rules of the engine under test: every baselineable rule, as a
+/// test that judges all of them would (`src:V32`).
+fn all() -> &'static [Rule] {
+    super::BASELINEABLE
 }
 
 const ONE: &str =
@@ -203,7 +209,7 @@ const ONE: &str =
 #[test]
 fn a_run_without_a_file_covers_nothing_and_is_never_stale() {
     let sandbox = Sandbox::new();
-    let mut run = run_with(None, &sandbox, false);
+    let mut run = run_with(None, &sandbox, false, all());
     assert!(!run.known(&Key {
         file: "a.fake",
         rule: Rule::Xenolith,
@@ -215,7 +221,7 @@ fn a_run_without_a_file_covers_nothing_and_is_never_stale() {
 #[test]
 fn a_covered_violation_is_dropped_and_consumes_its_entry() {
     let sandbox = Sandbox::new();
-    let mut run = run_with(Some(ONE), &sandbox, false);
+    let mut run = run_with(Some(ONE), &sandbox, false, all());
     let key = Key {
         file: "a.fake",
         rule: Rule::Xenolith,
@@ -231,7 +237,7 @@ fn a_covered_violation_is_dropped_and_consumes_its_entry() {
 #[test]
 fn an_unmatched_entry_is_stale() {
     let sandbox = Sandbox::new();
-    let mut run = run_with(Some(ONE), &sandbox, false);
+    let mut run = run_with(Some(ONE), &sandbox, false, all());
     assert!(!run.known(&Key {
         file: "a.fake",
         rule: Rule::Xenolith,
@@ -246,7 +252,7 @@ fn an_unmatched_entry_is_stale() {
 #[test]
 fn a_writing_run_records_what_it_found() {
     let sandbox = Sandbox::new();
-    let mut run = run_with(Some(ONE), &sandbox, true);
+    let mut run = run_with(Some(ONE), &sandbox, true, all());
     // The entry still in the file is matched-and-kept...
     assert!(run.known(&Key {
         file: "a.fake",
@@ -275,13 +281,49 @@ fn a_writing_run_drops_what_it_never_saw() {
     // The rewrite is what makes the file only shrink (`src:V33`): the
     // stale entry is not carried into `entries()`.
     let sandbox = Sandbox::new();
-    let mut run = run_with(Some(ONE), &sandbox, true);
+    let mut run = run_with(Some(ONE), &sandbox, true, all());
     assert!(run.known(&Key {
         file: "b.fake",
         rule: Rule::DanglingLoad,
         text: "gone.sh",
     }));
     assert_eq!(run.entries().count(), 1);
+}
+
+#[test]
+fn an_entry_of_a_rule_the_run_does_not_judge_is_never_stale() {
+    // `src:V33`: `check` judges only `xenolith`, so a `dangling-load`
+    // entry is the other engine's debt -- outside this run's judgment,
+    // never reported stale.
+    let sandbox = Sandbox::new();
+    let text = "version = 1\n\n[[entry]]\nfile = \"a.fake\"\nrule = \"dangling-load\"\n\
+                text = \"gone.sh\"\n";
+    let run = run_with(Some(text), &sandbox, false, &[Rule::Xenolith]);
+    assert_eq!(run.stale().count(), 0);
+}
+
+#[test]
+fn a_writing_run_preserves_the_other_engines_entries() {
+    // `src:V33`: the rewrite drops what the run judged stale, and
+    // carries over what it never judged -- `check`'s refresh keeps the
+    // `graph` entries, and the next `graph` run still skips them.
+    let sandbox = Sandbox::new();
+    let text = "version = 1\n\n[[entry]]\nfile = \"a.fake\"\nrule = \"xenolith\"\ntext = \"h1\"\n\
+                \n[[entry]]\nfile = \"b.fake\"\nrule = \"dangling-load\"\ntext = \"gone.sh\"\n";
+    let mut run = run_with(Some(text), &sandbox, true, &[Rule::Xenolith]);
+    assert!(run.known(&Key {
+        file: "a.fake",
+        rule: Rule::Xenolith,
+        text: "h1",
+    }));
+    assert_eq!(run.stale().count(), 0);
+    assert_eq!(
+        run.entries().cloned().collect::<Vec<_>>(),
+        vec![
+            entry("a.fake", Rule::Xenolith, "h1"),
+            entry("b.fake", Rule::DanglingLoad, "gone.sh"),
+        ]
+    );
 }
 
 // ---------------------------------------------------------------------
@@ -292,7 +334,7 @@ fn a_writing_run_drops_what_it_never_saw() {
 fn a_written_file_reads_back_as_what_it_holds() {
     let sandbox = Sandbox::new();
     let root = sandbox.plain("r");
-    let mut run = Run::load(&root, true).unwrap_or_else(|e| panic!("{e}"));
+    let mut run = Run::load(&root, true, all()).unwrap_or_else(|e| panic!("{e}"));
     let texts = [
         ("a.fake", Rule::Xenolith, "abc123"),
         ("b.fake", Rule::DanglingLoad, "gone.sh"),
@@ -328,7 +370,7 @@ fn the_written_bytes_are_sorted_and_stable() {
     let sandbox = Sandbox::new();
     let root = sandbox.plain("r");
     let once = {
-        let mut run = Run::load(&root, true).unwrap_or_else(|e| panic!("{e}"));
+        let mut run = Run::load(&root, true, all()).unwrap_or_else(|e| panic!("{e}"));
         for (file, rule, text) in [
             ("b.fake", Rule::DanglingLoad, "x.sh"),
             ("a.fake", Rule::Xenolith, "h"),
@@ -340,7 +382,7 @@ fn the_written_bytes_are_sorted_and_stable() {
         fs::read_to_string(root.join(FILE)).unwrap_or_else(|e| panic!("{e}"))
     };
     let again = {
-        let mut run = Run::load(&root, true).unwrap_or_else(|e| panic!("{e}"));
+        let mut run = Run::load(&root, true, all()).unwrap_or_else(|e| panic!("{e}"));
         for (file, rule, text) in [
             ("a.fake", Rule::OrphanExtract, "a.sh"),
             ("b.fake", Rule::DanglingLoad, "x.sh"),
@@ -369,7 +411,7 @@ fn a_write_refusal_names_the_path() {
     // error says which path -- never a bare "bad".
     let sandbox = Sandbox::new();
     let root = sandbox.plain("r");
-    let mut run = Run::load(&root, true).unwrap_or_else(|e| panic!("{e}"));
+    let mut run = Run::load(&root, true, all()).unwrap_or_else(|e| panic!("{e}"));
     assert!(run.known(&Key {
         file: "a.fake",
         rule: Rule::Xenolith,
@@ -388,7 +430,7 @@ fn an_unreadable_file_is_refused_naming_the_path() {
     let sandbox = Sandbox::new();
     let root = sandbox.plain("r");
     std::fs::create_dir_all(root.join(FILE)).unwrap_or_else(|e| panic!("mkdir: {e}"));
-    let e = Run::load(&root, false)
+    let e = Run::load(&root, false, all())
         .err()
         .unwrap_or_else(|| panic!("a directory is not readable as a file"));
     assert!(matches!(e, BaselineError { .. }));

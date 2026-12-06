@@ -46,7 +46,7 @@ sib|src/registry|language registry: `hosts()`, `guests()`, feature gates, featur
 
 V24: exit codes stable: 0 ok, 1 violation, 2 usage/config/unsupported. json schema versioned (`"schema": 1`): ONE number ∀ verbs; any shape change in any verb bumps it.
 V102: `--format sarif` = SARIF 2.1.0: rule id → `ruleId`, `file:line:col` → `physicalLocation`, `why` → `message`, `Mechanical` direction → `fixes` when diff known; lint findings keep tool `code` as `ruleId` under tool's own `run`; deterministic like `src:V11`.
-V103: `--write-baseline` (check | graph): whole-tree only, else exit 2 naming why (a named-path run would drop ∀ other file's entries); rewrites `.xenolith-baseline` (`src:V31`) from the violations the run matched ∪ found, sorted & deduped, and drops a recorded violation from the report ∴ exit 0 unless something ⊥ baselineable remains (e.g. `host-parse-error`); warning `baseline-written`.
+V103: `--write-baseline` (check | graph): whole-tree only, else exit 2 naming why (a named-path run would drop ∀ other file's entries); rewrites `.xenolith-baseline` (`src:V31`) from the violations the run matched ∪ found ∪ the entries of rules the run does not judge, preserved (`src:V33`), sorted & deduped, and drops a recorded violation from the report ∴ exit 0 unless something ⊥ baselineable remains (e.g. `host-parse-error`); warning `baseline-written`.
 
 ## §T TASKS
 
