@@ -104,15 +104,14 @@ fn a_version_that_is_not_a_whole_number_is_refused() {
 #[test]
 fn an_unknown_key_is_refused() {
     // A key the tool half-understands is a rule the user believes is in
-    // force (`src/config` §G), so globs, reasons and positions are all
-    // refused rather than carried.
+    // force (`src/config` §G), so reasons and positions are refused
+    // rather than carried.
     for text in [
         "version = 1\nreason = \"why not\"\n",
         "version = 1\n[[entry]]\nfile = \"a.fake\"\nrule = \"xenolith\"\ntext = \"h\"\nline = 3\n",
-        "version = 1\n[[entry]]\nfile = \"*.fake\"\nrule = \"xenolith\"\ntext = \"h\"\n",
     ] {
         let e = refused(text);
-        assert!(e.contains("unknown key") || e.contains("wildcard"), "{e}");
+        assert!(e.contains("unknown key"), "{e}");
     }
 }
 
@@ -181,6 +180,31 @@ fn matching_is_exact_on_all_three_parts() {
         assert!(
             !baseline.matches(&entry(file, rule, text)),
             "{file} {rule:?} {text} must not match"
+        );
+    }
+}
+
+#[test]
+fn a_file_name_holding_wildcards_is_literal() {
+    // A tracked file may be NAMED `a[1].fake`; matching is exact, so the
+    // name is data, not a pattern -- a writing run must record it and
+    // the next run must read the file back, not refuse it (exit 2).
+    let sandbox = Sandbox::new();
+    let root = sandbox.plain("r");
+    let mut run = Run::load(&root, true, all()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(run.known(&Key {
+        file: "a[1].fake",
+        rule: Rule::Xenolith,
+        text: "h1",
+    }));
+    write(&root, &run).unwrap_or_else(|e| panic!("{e}"));
+    let text = fs::read_to_string(root.join(FILE)).unwrap_or_else(|e| panic!("{e}"));
+    let baseline = parsed(&text);
+    assert!(baseline.matches(&entry("a[1].fake", Rule::Xenolith, "h1")));
+    for file in ["a1.fake", "aX1].fake", "*.fake"] {
+        assert!(
+            !baseline.matches(&entry(file, Rule::Xenolith, "h1")),
+            "{file} must not match the literal name a[1].fake"
         );
     }
 }

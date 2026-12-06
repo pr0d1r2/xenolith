@@ -72,10 +72,6 @@ const BASELINEABLE: &[Rule] = &[Rule::DanglingLoad, Rule::OrphanExtract, Rule::X
 /// The schema versions this build reads, as `src/config:V70` does.
 const VERSIONS: &[i64] = &[1];
 
-/// Characters that make a path a glob (`src/config:V9`): a baseline names
-/// files the engines name it back, never patterns.
-const WILDCARDS: &[char] = &['*', '?', '[', ']'];
-
 /// One known violation, as the file holds it and the engines key it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Entry {
@@ -143,8 +139,10 @@ impl Baseline {
     ///
     /// The message to refuse with: text that is not TOML, a version that
     /// is missing or unsupported, a key that is unknown, an entry whose
-    /// rule is not baselineable (`src:V32`), or a field that is missing,
-    /// empty, or a glob.
+    /// rule is not baselineable (`src:V32`), or a field that is missing
+    /// or empty. A file name holding `*`, `?`, `[` or `]` is accepted as
+    /// the literal name a finding carried: matching is exact, never a
+    /// pattern.
     pub fn parse(text: &str) -> Result<Baseline, String> {
         let root: Table = text
             .parse()
@@ -416,12 +414,6 @@ fn parse_entry(at: &str, t: &Table) -> Result<Entry, String> {
         Ok(s)
     };
     let file = required("file")?;
-    if file.contains(WILDCARDS) {
-        return Err(format!(
-            "{at}.file: an entry names one file; a wildcard would cover findings nobody has \
-             looked at (src/config:V9)"
-        ));
-    }
     let rule = required("rule")?;
     let rule = Rule::from_id(&rule).ok_or_else(|| {
         format!(
