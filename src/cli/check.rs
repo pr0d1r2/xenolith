@@ -22,10 +22,12 @@ use crate::model::Report;
 mod tests;
 
 /// Run `xnl check` from `root` over `scan`, writing to `out` and `err`;
-/// `strict_hosts` is `--strict-hosts` (`src/check:V13`).
+/// `strict_hosts` is `--strict-hosts` (`src/check:V13`) and
+/// `write_baseline` is `--write-baseline` (`src/cli:V103`).
 pub fn run(
     root: &Path,
     scan: &Scan,
+    write_baseline: bool,
     verbose: bool,
     strict_hosts: bool,
     out: &mut impl Write,
@@ -38,6 +40,7 @@ pub fn run(
     let options = Options {
         paths: scan.paths.clone(),
         strict_hosts,
+        write_baseline,
     };
     match crate::check::check(root, &config, &options) {
         Ok(report) => render(&report, scan.format, verbose, out, err),

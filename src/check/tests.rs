@@ -1002,6 +1002,7 @@ fn strict(paths: &[&str]) -> Options {
     Options {
         paths: paths.iter().map(PathBuf::from).collect(),
         strict_hosts: true,
+        write_baseline: false,
     }
 }
 
@@ -2197,4 +2198,191 @@ fn a_symlinked_candidate_is_skipped_with_discovery_s_warning() {
     );
     let codes: Vec<&str> = report.warnings().iter().map(|w| w.code.as_str()).collect();
     assert_eq!(codes, vec![crate::discover::SYMLINK_SKIPPED]);
+}
+
+// ---------------------------------------------------------------------
+// the baseline (`src:V31`, `src:V32`, `src:V33`, `src/cli:V103`)
+// ---------------------------------------------------------------------
+
+/// A whole-tree run with the options given, over a repo whose files are
+/// all tracked.
+fn whole(
+    sandbox: &Sandbox,
+    root: &Path,
+    options: &Options,
+) -> std::result::Result<Report, CheckError> {
+    check_with(root, &Config::default(), options, &fakes(), &|| {
+        sandbox.git()
+    })
+}
+
+fn options(paths: &[&str], write_baseline: bool) -> Options {
+    Options {
+        paths: paths.iter().map(PathBuf::from).collect(),
+        strict_hosts: false,
+        write_baseline,
+    }
+}
+
+/// The baseline covering `a.fake`'s `build` site by its body's hash.
+fn baseline(path: &str, hash: &str) -> String {
+    format!("version = 1\n\n[[entry]]\nfile = \"{path}\"\nrule = \"xenolith\"\ntext = \"{hash}\"\n")
+}
+
+#[test]
+fn a_baselined_xenolith_is_dropped_and_the_run_exits_clean() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    write(
+        &root,
+        crate::baseline::FILE,
+        &baseline("a.fake", &body_hash("make && make install")),
+    );
+    sandbox.run_git(&root, &["add", "."]);
+    let report = whole(&sandbox, &root, &options(&[], false)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(report.violations().is_empty(), "{report:?}");
+    assert_eq!(report.exit_code(), 0);
+}
+
+#[test]
+fn an_edit_above_the_site_keeps_the_entry_valid() {
+    // `src:V31`: keyed by the body's hash, never the line -- the failure
+    // a line-numbered key would have.
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "\n\nbuild=shell: make && make install\n");
+    write(
+        &root,
+        crate::baseline::FILE,
+        &baseline("a.fake", &body_hash("make && make install")),
+    );
+    sandbox.run_git(&root, &["add", "."]);
+    let report = whole(&sandbox, &root, &options(&[], false)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(report.violations().is_empty(), "{report:?}");
+}
+
+#[test]
+fn a_changed_body_outdates_the_entry_and_says_so() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(
+        &root,
+        "a.fake",
+        "build=shell: make && make install && echo done\n",
+    );
+    write(
+        &root,
+        crate::baseline::FILE,
+        &baseline("a.fake", &body_hash("make && make install")),
+    );
+    sandbox.run_git(&root, &["add", "."]);
+    let report = whole(&sandbox, &root, &options(&[], false)).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        rules(&report),
+        vec![("a.fake".to_owned(), 1, Rule::Xenolith)]
+    );
+    let codes: Vec<&str> = report.warnings().iter().map(|w| w.code.as_str()).collect();
+    assert_eq!(codes, vec![crate::baseline::STALE]);
+}
+
+#[test]
+fn a_named_path_run_does_not_judge_staleness() {
+    // It did not look everywhere, so it cannot say an entry matches
+    // nothing -- the same courtesy `[[allow]]` gets (`src/config:V9`).
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    write(&root, crate::baseline::FILE, &baseline("gone.fake", "0"));
+    sandbox.run_git(&root, &["add", "."]);
+    let report =
+        whole(&sandbox, &root, &options(&["a.fake"], false)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        !report
+            .warnings()
+            .iter()
+            .any(|w| w.code == crate::baseline::STALE)
+    );
+}
+
+#[test]
+fn writing_the_baseline_records_the_fresh_violation() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    sandbox.run_git(&root, &["add", "."]);
+    let report = whole(&sandbox, &root, &options(&[], true)).unwrap_or_else(|e| panic!("{e}"));
+    // The violation is dropped from the report -- a run that records is
+    // a run that passes (`src/cli:V103`) -- and the file holds its hash.
+    assert!(report.violations().is_empty(), "{report:?}");
+    assert_eq!(report.exit_code(), 0);
+    let codes: Vec<&str> = report.warnings().iter().map(|w| w.code.as_str()).collect();
+    assert_eq!(codes, vec![crate::baseline::WRITTEN]);
+    let text =
+        std::fs::read_to_string(root.join(crate::baseline::FILE)).unwrap_or_else(|e| panic!("{e}"));
+    let written = crate::baseline::Baseline::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        written.iter().cloned().collect::<Vec<_>>(),
+        vec![crate::baseline::Entry {
+            file: "a.fake".to_owned(),
+            rule: Rule::Xenolith,
+            text: body_hash("make && make install"),
+        }],
+        "{text}"
+    );
+}
+
+#[test]
+fn a_dangling_load_entry_is_the_other_engines_debt() {
+    // `src:V33`: `check` judges only `xenolith`, so a `dangling-load`
+    // entry is `graph`'s debt -- never stale here, and carried over by
+    // the rewrite so the next `graph` run still skips it.
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    write(
+        &root,
+        crate::baseline::FILE,
+        "version = 1\n\n[[entry]]\nfile = \"gone.sh\"\nrule = \"dangling-load\"\n\
+         text = \"gone.sh\"\n",
+    );
+    sandbox.run_git(&root, &["add", "."]);
+    let report = whole(&sandbox, &root, &options(&[], true)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(report.violations().is_empty(), "{report:?}");
+    let codes: Vec<&str> = report.warnings().iter().map(|w| w.code.as_str()).collect();
+    assert_eq!(codes, vec![crate::baseline::WRITTEN]);
+    let text =
+        std::fs::read_to_string(root.join(crate::baseline::FILE)).unwrap_or_else(|e| panic!("{e}"));
+    let written = crate::baseline::Baseline::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        written
+            .iter()
+            .any(|e| e.rule == Rule::DanglingLoad && e.file == "gone.sh"),
+        "{text}"
+    );
+}
+
+#[test]
+fn writing_the_baseline_needs_a_whole_tree_run() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    sandbox.run_git(&root, &["add", "."]);
+    let e = whole(&sandbox, &root, &options(&["a.fake"], true))
+        .err()
+        .unwrap_or_else(|| panic!("expected a refusal, got a report"));
+    assert!(e.to_string().contains("whole-tree"), "{e}");
+}
+
+#[test]
+fn a_baseline_that_does_not_parse_is_a_refusal() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root, "a.fake", "build=shell: make && make install\n");
+    write(&root, crate::baseline::FILE, "version = 2\n");
+    sandbox.run_git(&root, &["add", "."]);
+    let e = whole(&sandbox, &root, &options(&[], false))
+        .err()
+        .unwrap_or_else(|| panic!("expected a refusal, got a report"));
+    assert!(e.to_string().contains("unknown version 2"), "{e}");
 }

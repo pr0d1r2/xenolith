@@ -186,3 +186,20 @@ fn a_nix_script_is_exit_one_and_a_single_command_exit_zero() {
     assert_eq!(code, 1);
     assert!(out.contains("\"rule\": \"xenolith\""), "{out}");
 }
+
+// ---------------------------------------------------------------------
+// `--write-baseline` (`src:V31`, `src/cli:V103`)
+// ---------------------------------------------------------------------
+
+#[test]
+fn write_baseline_with_a_named_path_is_exit_two() {
+    // The rewrite is the file only shrinking (`src:V33`); a named-path
+    // run cannot know what the other files' entries should be.
+    let sandbox = Sandbox::new();
+    let root = sandbox.plain("r");
+    write(&root, "README.md", "# hi\n");
+    let (code, out, err) = xnl(&root, &["check", "--write-baseline", "README.md"]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty(), "{out:?}");
+    assert!(err.contains("whole-tree"), "{err}");
+}
