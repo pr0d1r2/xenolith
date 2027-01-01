@@ -31,7 +31,7 @@ fn repository_version_has_the_current_release_changelog() {
         .lines()
         .find_map(|line| line.trim().strip_prefix("version = \"")?.strip_suffix('"'))
         .unwrap_or_else(|| panic!("Cargo.toml is missing the package version"));
-    let minimum = (0, 2, 1);
+    let minimum = (0, 3, 0);
     let mut parts = version.split('.');
     let parsed = (
         parts.next().and_then(|part| part.parse::<u64>().ok()),
@@ -50,7 +50,7 @@ fn repository_version_has_the_current_release_changelog() {
             parsed.2.unwrap_or_default()
         ),
         minimum,
-        "workspace version must remain the restored release 0.2.1"
+        "workspace version must be the 0.3.0 release"
     );
     assert!(changelog.contains(&format!("## [{version}] - ")));
 }
