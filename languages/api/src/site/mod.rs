@@ -132,8 +132,9 @@ pub enum DelimKind {
     /// A Markdown fenced code block, backtick or tilde
     /// (`languages/markdown:V360`).
     MarkdownFence {
-        /// The info string as written, trimmed: `sh`, `console`,
-        /// `sh title`. Empty for an untagged fence.
+        /// The info string, decoded per `CommonMark` (entities and backslash
+        /// escapes, so `&#x73;h` reads `sh`) and trimmed: `sh`,
+        /// `console`, `sh title`. Empty for an untagged fence.
         info: String,
         /// Per body line, the leading bytes that belong to the block's
         /// containers or the fence's own indent -- a list item's indent,

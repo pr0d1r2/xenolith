@@ -139,24 +139,31 @@ impl Host for MarkdownHost {
     /// Every code block holding shell, in source order
     /// (`languages/markdown:V360`, `languages/markdown:V361`).
     ///
-    /// Markdown has no syntax errors, so the one failure is a block whose
+    /// Markdown has no syntax errors, so the one failure is a site whose
     /// text no span reproduces: reporting its raw bytes as the body would
-    /// hand the caller text the parser never read.
+    /// hand the caller text the parser never read. A block that holds no
+    /// shell is never handed out, so it is never checked and never fails
+    /// the document (`languages/markdown:B13`).
     fn sites(&self, src: &str) -> Result<Vec<Site>> {
         let mut out = Vec::new();
         for block in blocks::blocks(src) {
             let raw = block.body.of(src).unwrap_or_default();
-            if blocks::strip_lines(raw, &block.strip) != block.text {
+            let reproduced = blocks::strip_lines(raw, &block.strip) == block.text;
+            let start = block.body.start;
+            let Some(site) = site(block) else {
+                continue;
+            };
+            if !reproduced {
                 return Err(Error::parse(
                     LangId::Markdown,
                     format!(
-                        "line {}: a code block whose text no span reproduces (a tab inside \
-                         a container's indent?)",
-                        line_of(src, block.body.start)
+                        "line {}: a code block whose text no span reproduces (a tab partly \
+                         inside a container's or the fence's indent?)",
+                        line_of(src, start)
                     ),
                 ));
             }
-            out.extend(site(block));
+            out.push(site);
         }
         Ok(out)
     }

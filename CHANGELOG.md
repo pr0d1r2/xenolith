@@ -51,7 +51,11 @@ rung.
   library callers (`languages:C18`). `xnl` never claims a Markdown file,
   with or without the feature, so no `xnl` output changes. `LangId` gains
   `Markdown` and `DelimKind` gains `MarkdownFence` and `MarkdownIndented`;
-  a caller matching either enum exhaustively must add the new arms.
+  a caller matching either enum exhaustively must add the new arms. A
+  block that holds no shell never fails the document, even when the
+  parser's text for it cannot be reproduced from the source; an info
+  string is read as CommonMark decodes it (`&#x73;h` is `sh`); a document
+  ending its lines with a lone CR does not yield its fences as written.
 
 ### Security
 

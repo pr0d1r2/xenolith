@@ -10,9 +10,9 @@
 //!
 //! The parser's own text is kept beside the spans, because it is the
 //! ground truth the host checks [`strip_lines`] against: where the two
-//! differ -- a tab the container indent consumed only part of, which the
-//! parser replaces with spaces that are not in the source -- no span can
-//! reproduce the body, and the host says so rather than guess.
+//! differ -- a tab a container's or the fence's indent consumed only part
+//! of, which the parser replaces with spaces that are not in the source --
+//! no span can reproduce the body, and the host says so rather than guess.
 
 use std::ops::Range;
 
@@ -25,7 +25,8 @@ mod tests;
 /// One code block, fenced or indented.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Block {
-    /// The info string, trimmed; `None` for an untagged fence and for an
+    /// The info string, decoded per `CommonMark` (entities and backslash
+    /// escapes) and trimmed; `None` for an untagged fence and for an
     /// indented block.
     pub info: Option<String>,
     /// Whether the block was fenced rather than indented.

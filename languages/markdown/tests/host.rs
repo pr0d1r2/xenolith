@@ -261,7 +261,6 @@ fn a_body_the_host_cannot_reproduce_from_the_source_is_a_parse_error() {
 }
 
 #[test]
-#[ignore = "RED: fails until the fix for languages/markdown:B13"]
 fn a_tab_partly_eaten_by_the_fence_indent_is_a_parse_error_naming_it() {
     // No container here: the fence's own two-space indent takes half of
     // the tab's four columns, and the parser's text holds the other half
@@ -280,7 +279,6 @@ fn a_tab_partly_eaten_by_the_fence_indent_is_a_parse_error_naming_it() {
 }
 
 #[test]
-#[ignore = "RED: fails until the fix for languages/markdown:B13"]
 fn a_block_that_is_not_a_site_never_fails_the_document() {
     // The make recipe's tab sits partly inside the list item's indent, so
     // no span reproduces its body; it holds no shell, so it is no site and
