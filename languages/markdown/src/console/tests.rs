@@ -186,3 +186,48 @@ fn an_open_command_ends_at_a_line_without_the_continuation_prompt() {
         "for f in *; do\n\necho two\n\n"
     );
 }
+
+#[test]
+fn redirections_and_arithmetic_leave_the_command_closed() {
+    assert_eq!(
+        commands("$ sort <in >>out 2>&1 >|f &>log\n> out\n"),
+        "sort <in >>out 2>&1 >|f &>log\n\n"
+    );
+    assert_eq!(
+        commands("$ echo $(( (1<<2) ))\n> out\n"),
+        "echo $(( (1<<2) ))\n\n"
+    );
+    assert_eq!(commands("$ echo a ;;\n> out\n"), "echo a ;;\n\n");
+}
+
+#[test]
+fn case_items_end_in_any_terminator() {
+    assert_eq!(
+        commands("$ case a in\n> (a|b) echo;;&\n> c) echo;&\n> d) echo;;\n> esac\n> out\n"),
+        "case a in\n(a|b) echo;;&\nc) echo;&\nd) echo;;\nesac\n\n"
+    );
+}
+
+#[test]
+fn a_function_body_stays_open_until_its_brace() {
+    assert_eq!(
+        commands("$ function f {\n> echo\n> }\n> out\n"),
+        "function f {\necho\n}\n\n"
+    );
+    assert_eq!(
+        commands("$ f ( ) {\n> echo\n> }\n> out\n"),
+        "f ( ) {\necho\n}\n\n"
+    );
+}
+
+#[test]
+fn a_heredoc_word_may_follow_a_blank_or_an_escape() {
+    assert_eq!(
+        commands("$ cat << EOF\n> body\n> EOF\n> out\n"),
+        "cat << EOF\nbody\nEOF\n\n"
+    );
+    assert_eq!(
+        commands("$ cat <<\\EOF\n> body\n> EOF\n> out\n"),
+        "cat <<\\EOF\nbody\nEOF\n\n"
+    );
+}
