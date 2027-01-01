@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use xenolith_lang_api::{Guest, Host, LangId};
 
 use super::{
-    compiled_in, existing_feature, feature, guest, guest_only, guests, host, hosts,
+    compiled_in, existing_feature, feature, guest, guest_only, guests, host, hosts, library_only,
     missing_shebang_guest, require_guest,
 };
 
@@ -317,6 +317,17 @@ fn only_python_is_guest_only() {
         .filter(|id| guest_only(*id))
         .collect();
     assert_eq!(guest_only, [LangId::Python]);
+}
+
+/// markdown's crate is a host for library callers only (`languages:C18`).
+#[test]
+fn only_markdown_is_library_only() {
+    let library: Vec<LangId> = LangId::ALL
+        .iter()
+        .copied()
+        .filter(|id| library_only(*id))
+        .collect();
+    assert_eq!(library, [LangId::Markdown]);
 }
 
 #[test]
