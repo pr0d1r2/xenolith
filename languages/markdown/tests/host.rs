@@ -260,6 +260,81 @@ fn a_body_the_host_cannot_reproduce_from_the_source_is_a_parse_error() {
     );
 }
 
+#[test]
+#[ignore = "RED: fails until the fix for languages/markdown:B13"]
+fn a_tab_partly_eaten_by_the_fence_indent_is_a_parse_error_naming_it() {
+    // No container here: the fence's own two-space indent takes half of
+    // the tab's four columns, and the parser's text holds the other half
+    // as spaces the source does not have.
+    let result = MarkdownHost.sites("  ```sh\n\techo one\n  ```\n");
+    assert!(
+        matches!(
+            &result,
+            Err(Error::Parse {
+                lang: LangId::Markdown,
+                message,
+            }) if message.starts_with("line 2: ") && message.contains("the fence's indent")
+        ),
+        "{result:?}"
+    );
+}
+
+#[test]
+#[ignore = "RED: fails until the fix for languages/markdown:B13"]
+fn a_block_that_is_not_a_site_never_fails_the_document() {
+    // The make recipe's tab sits partly inside the list item's indent, so
+    // no span reproduces its body; it holds no shell, so it is no site and
+    // its body is never handed out, and the shell fence beside it stays.
+    let listed = "```sh\necho one\n```\n\n- build\n\n  ```make\n  all:\n\tcc x.c\n  ```\n";
+    assert_eq!(guest_text(listed, &only(listed)), "echo one\n");
+    let quoted = "```sh\necho one\n```\n\n> ```python\n>\tprint(1)\n> ```\n";
+    assert_eq!(guest_text(quoted, &only(quoted)), "echo one\n");
+}
+
+#[test]
+fn an_untagged_block_the_host_cannot_reproduce_is_still_a_parse_error() {
+    // Untagged is offered to shell, so it is a site and the check holds.
+    let result = MarkdownHost.sites("```sh\necho one\n```\n\n> ```\n>\tfoo\n> ```\n");
+    assert!(
+        matches!(
+            result,
+            Err(Error::Parse {
+                lang: LangId::Markdown,
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn the_info_string_is_read_as_commonmark_decodes_it() {
+    // An entity in the info string is decoded, as CommonMark reads it:
+    // `&#x73;h` and `&#115;h` both name `sh`.
+    for src in ["```&#x73;h\necho one\n```\n", "```&#115;h\necho one\n```\n"] {
+        let site = only(src);
+        assert_eq!(site.sink, "fence:sh", "{src:?}");
+        assert_eq!(dialect(&site), Some("sh"), "{src:?}");
+        assert!(
+            matches!(&site.delim.kind, DelimKind::MarkdownFence { info, .. } if info == "sh"),
+            "{src:?}: {site:?}"
+        );
+    }
+}
+
+#[test]
+fn a_lone_carriage_return_does_not_end_a_line() {
+    // A known limit (`languages/markdown:V360`): the parser reads only LF
+    // and CRLF as line endings, so a document using a lone CR has no fence.
+    // What is pinned is that the `sh` fence as written is not found: no
+    // site is tagged, and none hands out the command.
+    let src = "```sh\recho one\r```\r";
+    for site in sites(src) {
+        assert_eq!(site.sink, "fence", "{site:?}");
+        assert_eq!(guest_text(src, &site), "", "{site:?}");
+    }
+}
+
 // ---------------------------------------------------------------------
 // indented code blocks
 // ---------------------------------------------------------------------
