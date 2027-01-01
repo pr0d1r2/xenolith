@@ -16,6 +16,7 @@ sib|languages/shells|hub: shell family -- shell, bats, tcl
 sib|languages/ci|hub: build, CI & config hosts -- nix, pkl, just, yaml, dockerfile
 sib|languages/data|hub: data, text & markup -- python, sql, jq, awk, perl, xml
 sib|languages/web|hub: web host & its guests -- html, js, css
+sib|languages/markdown|markdown host for library callers: `pulldown-cmark` reader, code block sites holding shell (C18)
 sib|languages/ruby|ruby parser, ruby host sinks
 
 ## §I INTERFACES

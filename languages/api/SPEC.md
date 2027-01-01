@@ -20,6 +20,7 @@ sib|languages/shells|hub: shell family -- shell, bats, tcl
 sib|languages/ci|hub: build, CI & config hosts -- nix, pkl, just, yaml, dockerfile
 sib|languages/data|hub: data, text & markup -- python, sql, jq, awk, perl, xml
 sib|languages/web|hub: web host & its guests -- html, js, css
+sib|languages/markdown|markdown host for library callers: `pulldown-cmark` reader, code block sites holding shell (C18)
 sib|languages/rust|rust parser, rust host sinks
 sib|languages/ruby|ruby parser, ruby host sinks
 
@@ -39,7 +40,7 @@ sib|languages/ruby|ruby parser, ruby host sinks
 ## §V INVARIANTS
 
 V32: dependency shape: `xenolith-lang-api` deps ⊆ {`xenolith-shebang`}, ⊥ grammar dep, ⊥ feature; language crate deps ⊆ {`xenolith-lang-api`, own grammar, std-ish}; ⊥ root crate, ⊥ other language crate. checked from `cargo metadata`, ⊥ by review.
-V33: `LangId` closed & ungated: ∃ variant ∀ known language regardless of enabled features ∴ host names guest compiled out; adding language = add variant here first.
+V33: `LangId` closed & ungated: ∃ variant ∀ known language regardless of enabled features ∴ host names guest compiled out; adding language = add variant here first. `Markdown` added owner 2027-01-01 (`languages:C18`).
 V35: load idiom split: guest owns `invoke` (how to run file of me); host owns wrapping `Invoke` in own syntax (`builtins.readFile`, hk step, `run:`). ⊥ host hardcodes guest command; ⊥ guest knows host syntax.
 V36: trait fns pure: ⊥ fs, ⊥ process, ⊥ env, ⊥ clock; `&str` in, values out ∴ engines own IO (`--write`, lint runs) & C3 determinism holds per crate. `Vec` outputs sorted by span.
 V37: missing capability = missing impl, ⊥ default method returning empty. ⊥ silent skip (`src/lint:V8` spirit).
