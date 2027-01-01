@@ -12,7 +12,7 @@
 [![gate steps 46](https://img.shields.io/badge/gate_steps-46-6E4AFF)](hk.pkl)
 [![coverage floor 98.1%](https://img.shields.io/badge/coverage_floor-%E2%89%A598.1%25-brightgreen)](.coverage)
 [![lint debt 0.0/KLoC](https://img.shields.io/badge/lint_debt-%E2%89%A40.0%2FKLoC-orange)](.lint-debt)
-[![federated nodes 46](https://img.shields.io/badge/federated_nodes-46-6E4AFF)](SPEC.md)
+[![federated nodes 47](https://img.shields.io/badge/federated_nodes-47-6E4AFF)](SPEC.md)
 
 [![nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
 [![nixpkgs 26.05 (2026-12-04 - 64ac961)](https://img.shields.io/badge/nixpkgs-26.05_(2026--12--04_--_64ac961)-5277C3?logo=nixos&logoColor=white)](flake.lock)
