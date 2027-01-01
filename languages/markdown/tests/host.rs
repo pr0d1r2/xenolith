@@ -223,6 +223,20 @@ fn a_fence_in_a_block_quote_loses_the_quote_markers() {
 }
 
 #[test]
+fn a_blank_line_inside_a_container_fence_keeps_its_place() {
+    let quoted = "> ```sh\n> echo one\n>\n> echo two\n> ```\n";
+    assert_eq!(guest_text(quoted, &only(quoted)), "echo one\n\necho two\n");
+    let listed = "- step\n\n  ```sh\n  echo one\n\n  echo two\n  ```\n";
+    assert_eq!(guest_text(listed, &only(listed)), "echo one\n\necho two\n");
+}
+
+#[test]
+fn crlf_inside_a_container_reads_as_lf() {
+    let src = "- step\r\n\r\n  ```sh\r\n  echo one\r\n  echo two\r\n  ```\r\n";
+    assert_eq!(guest_text(src, &only(src)), "echo one\necho two\n");
+}
+
+#[test]
 fn an_indented_fence_strips_at_most_its_own_indent() {
     let src = "  ```\n  echo one\n echo two\nthree\n  ```\n";
     let site = only(src);
