@@ -79,6 +79,9 @@ pub struct Options {
     /// `--strict-hosts`: an unclaimed file refuses the run, whatever
     /// `[langs] unclaimed` says (`src/check:V13`).
     pub strict_hosts: bool,
+    /// `--write-baseline`: rewrite `.xenolith-baseline` from what this
+    /// run matched and found (`src/cli:V103`); a whole-tree run only.
+    pub write_baseline: bool,
 }
 
 /// Why a run was refused rather than carried out. Every variant is exit
@@ -111,6 +114,10 @@ pub enum CheckError {
         /// The root the run checks.
         root: PathBuf,
     },
+    /// `.xenolith-baseline` could not be read, parsed or written
+    /// (`src:V31`), or `--write-baseline` was asked of a named-path run
+    /// (`src/cli:V103`).
+    Baseline(crate::baseline::BaselineError),
 }
 
 impl CheckError {
@@ -127,6 +134,7 @@ impl fmt::Display for CheckError {
             CheckError::Discover(e) => e.fmt(f),
             CheckError::Config(e) => e.fmt(f),
             CheckError::MissingGuest(e) => e.fmt(f),
+            CheckError::Baseline(e) => e.fmt(f),
             CheckError::Outside { path, root } => write!(
                 f,
                 "{}: outside the root {}: xnl checks the tree it runs in; name files \
@@ -183,6 +191,12 @@ impl From<TreeError> for CheckError {
 impl From<MissingGuest> for CheckError {
     fn from(e: MissingGuest) -> CheckError {
         CheckError::MissingGuest(e)
+    }
+}
+
+impl From<crate::baseline::BaselineError> for CheckError {
+    fn from(e: crate::baseline::BaselineError) -> CheckError {
+        CheckError::Baseline(e)
     }
 }
 
@@ -255,6 +269,10 @@ pub(crate) fn check_with(
     for warning in candidates.warnings {
         report.warn(warning);
     }
+    // `check` judges only the `xenolith` rule (`src:V32`): the other
+    // engine's entries are outside this run's judgment, never stale and
+    // preserved by a writing run (`src:V33`).
+    let mut baseline = crate::baseline::Run::load(root, options.write_baseline, &[Rule::Xenolith])?;
     let mut seen = Vec::new();
     let mut scanned = BTreeSet::new();
     for file in &candidates.files {
@@ -293,6 +311,7 @@ pub(crate) fn check_with(
                             root,
                             &mut report,
                             &mut seen,
+                            &mut baseline,
                             &tree,
                             langs,
                             host,
@@ -312,10 +331,64 @@ pub(crate) fn check_with(
         whole_tree: options.paths.is_empty(),
     };
     stale_allows(&mut report, &tree, root, &seen, &judged, langs);
-    if judged.whole_tree {
-        stale_excludes(&mut report, &tree, &names);
-    }
+    baseline_tail(root, &mut report, &baseline, &tree, &names, options)?;
     Ok(report)
+}
+
+/// The baseline tail of a run: stale entries said on a whole-tree read
+/// only, the named-path refusal for a rewrite, and the rewrite itself
+/// (`src:V33`, `src/cli:V103`).
+fn baseline_tail(
+    root: &Path,
+    report: &mut Report,
+    baseline: &crate::baseline::Run,
+    tree: &Tree,
+    names: &[String],
+    options: &Options,
+) -> Result<(), CheckError> {
+    let whole_tree = options.paths.is_empty();
+    if whole_tree {
+        stale_excludes(report, tree, names);
+        // An entry no violation matched is the file shrinking, said where
+        // it can be known: a named-path run did not look everywhere
+        // (`src:V33`). A writing run says nothing here -- the rewrite
+        // itself drops the entry, and the diff says what went.
+        if !options.write_baseline {
+            for entry in baseline.stale() {
+                report.warn(Warning {
+                    code: crate::baseline::STALE.to_owned(),
+                    file: Some(PathBuf::from(&entry.file)),
+                    message: format!(
+                        "no violation matched this baseline entry: {} `{}`; refresh with \
+                         `xnl check --write-baseline` (src:V33)",
+                        entry.rule.as_str(),
+                        entry.text
+                    ),
+                });
+            }
+        }
+    }
+    if options.write_baseline {
+        if !whole_tree {
+            return Err(CheckError::Baseline(crate::baseline::BaselineError {
+                path: root.join(crate::baseline::FILE),
+                message: "--write-baseline needs a whole-tree run: it rewrites the file from \
+                          what this run matched, and a named-path run would drop every other \
+                          file's entries (src/cli:V103)"
+                    .to_owned(),
+            }));
+        }
+        let count = crate::baseline::write(root, baseline)?;
+        report.warn(Warning {
+            code: crate::baseline::WRITTEN.to_owned(),
+            file: None,
+            message: format!(
+                "{} written: {count} known violations (src:V31)",
+                crate::baseline::FILE
+            ),
+        });
+    }
+    Ok(())
 }
 
 /// Stage 2 for a file no host claims (`src/check:V13`): never scanned, and by
@@ -366,6 +439,7 @@ fn judge_site(
     root: &Path,
     report: &mut Report,
     seen: &mut Vec<Seen>,
+    baseline: &mut crate::baseline::Run,
     tree: &Tree,
     langs: &Langs<'_>,
     host: &dyn Host,
@@ -434,6 +508,16 @@ fn judge_site(
         hash: &hash,
     };
     if config.allowed(&key).is_some() {
+        return Ok(());
+    }
+    // The baseline next (`src:V31`): keyed like the allow, by the body's
+    // hash and never the line, so the debt the file records survives an
+    // edit elsewhere and only a change to the body itself outdates it.
+    if baseline.known(&crate::baseline::Key {
+        file: name,
+        rule: Rule::Xenolith,
+        text: &hash,
+    }) {
         return Ok(());
     }
     // The allow belongs in the file that governs the site, written

@@ -38,6 +38,22 @@ fn scan(format: OutputFormat, items: &[&str]) -> Scan {
     }
 }
 
+/// `Verb::Check` without the flag, as most cases ask it.
+fn check(verb_scan: Scan) -> Verb {
+    Verb::Check {
+        scan: verb_scan,
+        write_baseline: false,
+    }
+}
+
+/// `Verb::Graph` without the flag, as most cases ask it.
+fn graph(verb_scan: Scan) -> Verb {
+    Verb::Graph {
+        scan: verb_scan,
+        write_baseline: false,
+    }
+}
+
 // ---------------------------------------------------------------------
 // the first word
 // ---------------------------------------------------------------------
@@ -90,7 +106,7 @@ fn check_with_nothing_is_human_over_no_paths() {
     // No paths is not "nothing to do": it is `git ls-files` (`src/discover:V57`),
     // which the engine decides, so the parser keeps the list empty.
     let got = ok(&["check"]);
-    assert_eq!(got.verb, Verb::Check(scan(OutputFormat::Human, &[])));
+    assert_eq!(got.verb, check(scan(OutputFormat::Human, &[])));
     assert!(!got.verbose);
     assert!(!got.strict_hosts);
 }
@@ -102,7 +118,7 @@ fn check_keeps_paths_in_the_order_given() {
     let got = ok(&["check", "b.nix", "a.nix"]);
     assert_eq!(
         got.verb,
-        Verb::Check(scan(OutputFormat::Human, &["b.nix", "a.nix"]))
+        check(scan(OutputFormat::Human, &["b.nix", "a.nix"]))
     );
 }
 
@@ -115,7 +131,7 @@ fn format_takes_a_separate_or_an_attached_value() {
     ] {
         assert_eq!(
             ok(args).verb,
-            Verb::Check(scan(OutputFormat::Json, &["x.nix"])),
+            check(scan(OutputFormat::Json, &["x.nix"])),
             "{args:?}"
         );
     }
@@ -130,11 +146,11 @@ fn every_format_name_parses_for_check_and_graph() {
     ] {
         assert_eq!(
             ok(&["check", "--format", name]).verb,
-            Verb::Check(scan(format, &[]))
+            check(scan(format, &[]))
         );
         assert_eq!(
             ok(&["graph", "--format", name]).verb,
-            Verb::Graph(scan(format, &[]))
+            graph(scan(format, &[]))
         );
     }
 }
@@ -143,7 +159,7 @@ fn every_format_name_parses_for_check_and_graph() {
 fn the_last_format_wins() {
     assert_eq!(
         ok(&["check", "--format", "json", "--format", "human"]).verb,
-        Verb::Check(scan(OutputFormat::Human, &[]))
+        check(scan(OutputFormat::Human, &[]))
     );
 }
 
@@ -215,6 +231,10 @@ fn a_flag_of_another_verb_is_refused() {
         &["langs", "--relocate"][..],
         &["extract", "--format", "json", "x.nix"][..],
         &["check", "--trust-config"][..],
+        // The baseline is check's and graph's to write; a flag on `lint`
+        // would silently write a file lint never judged.
+        &["lint", "--write-baseline"][..],
+        &["extract", "--write-baseline", "x.nix"][..],
     ] {
         let message = usage(args);
         let flag = args.get(1).copied().unwrap_or_default();
@@ -223,6 +243,36 @@ fn a_flag_of_another_verb_is_refused() {
             "{args:?}: {message}"
         );
     }
+}
+
+#[test]
+fn write_baseline_parses_for_check_and_graph() {
+    // `src/cli:V103`: `--write-baseline` is the refresh switch, its own
+    // flag on exactly the verbs that judge the findings it records.
+    assert_eq!(
+        ok(&["check", "--write-baseline"]).verb,
+        Verb::Check {
+            scan: scan(OutputFormat::Human, &[]),
+            write_baseline: true,
+        }
+    );
+    assert_eq!(
+        ok(&["graph", "--write-baseline", "a.nix"]).verb,
+        Verb::Graph {
+            scan: scan(OutputFormat::Human, &["a.nix"]),
+            write_baseline: true,
+        }
+    );
+    assert!(
+        matches!(
+            ok(&["check"]).verb,
+            Verb::Check {
+                write_baseline: false,
+                ..
+            }
+        ),
+        "the flag defaults to off"
+    );
 }
 
 #[test]
@@ -246,7 +296,7 @@ fn double_dash_ends_the_flags() {
     assert!(!got.verbose);
     assert_eq!(
         got.verb,
-        Verb::Check(scan(OutputFormat::Human, &["--verbose", "-x.nix"]))
+        check(scan(OutputFormat::Human, &["--verbose", "-x.nix"]))
     );
 }
 
@@ -254,7 +304,7 @@ fn double_dash_ends_the_flags() {
 fn a_lone_dash_is_a_path() {
     assert_eq!(
         ok(&["check", "-"]).verb,
-        Verb::Check(scan(OutputFormat::Human, &["-"]))
+        check(scan(OutputFormat::Human, &["-"]))
     );
 }
 
@@ -271,7 +321,7 @@ fn a_path_that_is_not_utf8_is_kept_as_bytes() {
     match parse(&args) {
         Ok(got) => assert_eq!(
             got.verb,
-            Verb::Check(Scan {
+            check(Scan {
                 format: OutputFormat::Human,
                 paths: vec![PathBuf::from(odd)],
             })
@@ -553,8 +603,8 @@ fn format_names_round_trip() {
 #[test]
 fn verb_names_are_the_words_typed() {
     assert_eq!(Verb::Version.name(), "--version");
-    assert_eq!(Verb::Check(scan(OutputFormat::Human, &[])).name(), "check");
-    assert_eq!(Verb::Graph(scan(OutputFormat::Human, &[])).name(), "graph");
+    assert_eq!(check(scan(OutputFormat::Human, &[])).name(), "check");
+    assert_eq!(graph(scan(OutputFormat::Human, &[])).name(), "graph");
     assert_eq!(
         Verb::Lint {
             fix: false,

@@ -35,6 +35,18 @@ behind the full gate, and never by hand.
 This patch release restores the workspace version after a later change
 accidentally put `main` back at `0.2.0`.
 
+### Added
+
+- `xnl check` and `xnl graph` honour a committed
+  `.xenolith-baseline`: known violations by file, rule and finding
+  text, skipped so the run fails only on what is new. Each verb
+  judges only its own rules, so an entry of the other verb's rules is
+  never reported stale and a `--write-baseline` whole-tree run
+  carries it over untouched while recording what the run finds and
+  dropping the judged entries nothing matches any more; such an
+  entry is reported as `stale-baseline`, so the file can grow as
+  well as shrink.
+
 ## [0.2.1] - 2026-11-10
 
 A patch on the `0.2` rung, off the ladder (`nix:V110`): the next rung,

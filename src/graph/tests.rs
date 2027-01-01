@@ -560,6 +560,7 @@ fn strict_hosts_refuses_a_file_no_host_claims_and_no_guest_reads() {
     let options = Options {
         paths: vec!["x.sh".into()],
         strict_hosts: true,
+        write_baseline: false,
     };
     let graph = graph_with(&root, &Config::default(), &options, &fakes(), &|| {
         sandbox.git()
@@ -568,6 +569,7 @@ fn strict_hosts_refuses_a_file_no_host_claims_and_no_guest_reads() {
     let options = Options {
         paths: vec!["notes.txt".into()],
         strict_hosts: true,
+        write_baseline: false,
     };
     let e = graph_with(&root, &Config::default(), &options, &fakes(), &|| {
         sandbox.git()
@@ -833,4 +835,220 @@ fn a_nix_load_is_an_edge_carrying_its_sink() {
         value.pointer("/edges/0/sink"),
         Some(&serde_json::json!("systemd.services.foo.script"))
     );
+}
+
+// ---------------------------------------------------------------------
+// the baseline (`src:V31`, `src:V32`, `src:V33`, `src/cli:V103`)
+// ---------------------------------------------------------------------
+
+/// A whole-tree run with the options given, over a repo whose files are
+/// all tracked.
+fn whole(
+    sandbox: &Sandbox,
+    root: &Path,
+    config: &Config,
+    write_baseline: bool,
+) -> std::result::Result<Graph, GraphError> {
+    let options = Options {
+        paths: Vec::new(),
+        strict_hosts: false,
+        write_baseline,
+    };
+    graph_with(root, config, &options, &fakes(), &|| sandbox.git())
+}
+
+fn entry(file: &str, rule: &str, text: &str) -> String {
+    format!("version = 1\n\n[[entry]]\nfile = \"{file}\"\nrule = \"{rule}\"\ntext = \"{text}\"\n")
+}
+
+#[test]
+fn a_baselined_dangling_load_is_dropped_by_its_text() {
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("a.fake", "dangling-load", "gone.sh"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), false).unwrap_or_else(|e| panic!("{e}"));
+    assert!(graph.report.violations().is_empty(), "{:?}", graph.report);
+    assert_eq!(graph.exit_code(), 0);
+}
+
+#[test]
+fn an_edit_above_the_load_keeps_the_entry_valid() {
+    // `src:V31`: keyed by the load text, never the line -- the failure a
+    // line-numbered key would have.
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "# a comment\nload gone.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("a.fake", "dangling-load", "gone.sh"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), false).unwrap_or_else(|e| panic!("{e}"));
+    assert!(graph.report.violations().is_empty(), "{:?}", graph.report);
+}
+
+#[test]
+fn a_changed_load_outdates_the_entry_and_says_so() {
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load elsewhere.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("a.fake", "dangling-load", "gone.sh"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), false).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        rules(&graph),
+        vec![("a.fake".to_owned(), 1, Rule::DanglingLoad)]
+    );
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert_eq!(codes, vec![super::super::baseline::STALE]);
+}
+
+#[test]
+fn a_baselined_orphan_is_dropped() {
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &orphan_tree());
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("scripts/orphan.sh", "orphan-extract", "scripts/orphan.sh"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), false).unwrap_or_else(|e| panic!("{e}"));
+    assert!(graph.report.violations().is_empty(), "{:?}", graph.report);
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert!(codes.is_empty(), "{codes:?}");
+}
+
+#[test]
+fn writing_the_baseline_records_the_dangling_load_and_the_orphan() {
+    let sandbox = Sandbox::new();
+    let mut files = orphan_tree();
+    files.push(("b.fake", "load gone.sh\n"));
+    let root = repo(&sandbox, &files);
+    let graph = whole(&sandbox, &root, &Config::default(), true).unwrap_or_else(|e| panic!("{e}"));
+    // Both findings are recorded as known debt: dropped from the report,
+    // a run that records is a run that passes (`src/cli:V103`).
+    assert!(graph.report.violations().is_empty(), "{:?}", graph.report);
+    assert_eq!(graph.exit_code(), 0);
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert_eq!(codes, vec![super::super::baseline::WRITTEN]);
+    let text = std::fs::read_to_string(root.join(super::super::baseline::FILE))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let baseline = super::super::baseline::Baseline::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        baseline.iter().cloned().collect::<Vec<_>>(),
+        vec![
+            super::super::baseline::Entry {
+                file: "b.fake".to_owned(),
+                rule: Rule::DanglingLoad,
+                text: "gone.sh".to_owned(),
+            },
+            super::super::baseline::Entry {
+                file: "scripts/orphan.sh".to_owned(),
+                rule: Rule::OrphanExtract,
+                text: "scripts/orphan.sh".to_owned(),
+            },
+        ],
+        "{text}"
+    );
+}
+
+#[test]
+fn a_xenolith_entry_is_the_other_engines_debt() {
+    // `src:V33`: `graph` judges the load rules only, so a `xenolith`
+    // entry is `check`'s debt -- never stale here.
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("a.fake", "xenolith", "h0"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), false).unwrap_or_else(|e| panic!("{e}"));
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert!(!codes.contains(&super::super::baseline::STALE), "{codes:?}");
+}
+
+#[test]
+fn writing_the_baseline_preserves_the_check_engines_entries() {
+    // `src:V33`: the rewrite drops what `graph` judged stale, and
+    // carries over a `xenolith` entry untouched, so the next `check`
+    // run still skips it.
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    write(
+        &root,
+        super::super::baseline::FILE,
+        &entry("x.fake", "xenolith", "h0"),
+    );
+    let graph = whole(&sandbox, &root, &Config::default(), true).unwrap_or_else(|e| panic!("{e}"));
+    assert!(graph.report.violations().is_empty(), "{:?}", graph.report);
+    let codes: Vec<&str> = graph
+        .report
+        .warnings()
+        .iter()
+        .map(|w| w.code.as_str())
+        .collect();
+    assert_eq!(codes, vec![super::super::baseline::WRITTEN]);
+    let text = std::fs::read_to_string(root.join(super::super::baseline::FILE))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let baseline = super::super::baseline::Baseline::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        baseline
+            .iter()
+            .any(|e| e.rule == Rule::Xenolith && e.file == "x.fake"),
+        "{text}"
+    );
+}
+
+#[test]
+fn writing_the_baseline_needs_a_whole_tree_run() {
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    let options = Options {
+        paths: vec![PathBuf::from("a.fake")],
+        strict_hosts: false,
+        write_baseline: true,
+    };
+    let e = graph_with(&root, &Config::default(), &options, &fakes(), &|| {
+        sandbox.git()
+    })
+    .err()
+    .unwrap_or_else(|| panic!("expected a refusal, got a graph"));
+    assert!(e.to_string().contains("whole-tree"), "{e}");
+}
+
+#[test]
+fn a_baseline_that_does_not_parse_is_a_refusal() {
+    let sandbox = Sandbox::new();
+    let root = repo(&sandbox, &[("a.fake", "load gone.sh\n")]);
+    write(&root, super::super::baseline::FILE, "version = 2\n");
+    let e = whole(&sandbox, &root, &Config::default(), false)
+        .err()
+        .unwrap_or_else(|| panic!("expected a refusal, got a graph"));
+    assert!(e.to_string().contains("unknown version 2"), "{e}");
 }

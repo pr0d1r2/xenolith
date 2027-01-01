@@ -245,6 +245,7 @@ pub fn plan(root: &Path, lists: &[String], strict_hosts: bool) -> Result<Migrati
     let options = Options {
         paths: listed.keys().map(PathBuf::from).collect(),
         strict_hosts,
+        write_baseline: false,
     };
     let report =
         crate::check::check(root, &Config::default(), &options).map_err(|e| format!("xnl: {e}"))?;

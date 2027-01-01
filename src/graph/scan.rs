@@ -28,6 +28,8 @@ mod tests;
 pub(crate) struct Scan<'a> {
     root: &'a Path,
     langs: &'a Langs<'a>,
+    /// The baseline this run drops covered violations for (`src:V31`).
+    baseline: &'a mut crate::baseline::Run,
     /// Violations and warnings so far.
     pub(crate) report: Report,
     /// Where extracts live (`src/graph:V50`).
@@ -46,10 +48,15 @@ pub(crate) struct Scan<'a> {
 }
 
 impl<'a> Scan<'a> {
-    pub(crate) fn new(root: &'a Path, langs: &'a Langs<'a>) -> Scan<'a> {
+    pub(crate) fn new(
+        root: &'a Path,
+        langs: &'a Langs<'a>,
+        baseline: &'a mut crate::baseline::Run,
+    ) -> Scan<'a> {
         Scan {
             root,
             langs,
+            baseline,
             report: Report::new(),
             roots: Roots::default(),
             edges: Vec::new(),
@@ -145,27 +152,40 @@ impl<'a> Scan<'a> {
                 });
             }
             Err(resolve::Dangling::Unknown) => {}
-            Err(why) => self.report.push(Violation {
-                rule: Rule::DanglingLoad,
-                file: PathBuf::from(name),
-                line,
-                col,
-                host: host.id(),
-                guest: load.guest,
-                sink: String::new(),
-                site: DelimKind::ArgvString,
-                why: format!(
-                    "the load of `{}` does not resolve: {why}",
-                    load.path.display()
-                ),
-                directions: vec![Direction {
-                    kind: Fix::Judgment,
-                    action: format!(
-                        "restore the extract, or point the load in {name} at the file it \
-                         meant"
+            Err(why) => {
+                // The baseline keys the debt by the load text, not the
+                // line: the same load gone missing after an edit above
+                // it is the same entry (`src:V31`).
+                let text = load.path.display().to_string();
+                if self.baseline.known(&crate::baseline::Key {
+                    file: name,
+                    rule: Rule::DanglingLoad,
+                    text: &text,
+                }) {
+                    return;
+                }
+                self.report.push(Violation {
+                    rule: Rule::DanglingLoad,
+                    file: PathBuf::from(name),
+                    line,
+                    col,
+                    host: host.id(),
+                    guest: load.guest,
+                    sink: String::new(),
+                    site: DelimKind::ArgvString,
+                    why: format!(
+                        "the load of `{}` does not resolve: {why}",
+                        load.path.display()
                     ),
-                }],
-            }),
+                    directions: vec![Direction {
+                        kind: Fix::Judgment,
+                        action: format!(
+                            "restore the extract, or point the load in {name} at the file it \
+                             meant"
+                        ),
+                    }],
+                });
+            }
         }
     }
 
@@ -241,9 +261,15 @@ impl<'a> Scan<'a> {
         }
     }
 
-    /// The orphan judgement, then the graph (`src/graph:V7`). `whole` is
-    /// a run over every tracked file.
-    pub(crate) fn finish(mut self, whole: bool) -> Graph {
+    /// The orphan judgement, the baseline verdicts, then the graph
+    /// (`src:V33`, `src/cli:V103`). `whole` is a run over every tracked
+    /// file.
+    ///
+    /// # Errors
+    ///
+    /// [`GraphError::Baseline`] when `--write-baseline` was asked of a
+    /// named-path run, or the write refused.
+    pub(crate) fn finish(mut self, root: &Path, whole: bool) -> Result<Graph, GraphError> {
         // Said only where an orphan scan would have run: a whole-tree run
         // with at least one extract root. A named-path run judges no orphan
         // anyway, and with no root there is nothing to judge (`src/graph:B1`).
@@ -264,19 +290,67 @@ impl<'a> Scan<'a> {
                 let Some(prefix) = self.roots.covering(name) else {
                     continue;
                 };
-                if !self.loaded.contains(name) {
-                    self.report.push(orphan(name, *guest, prefix));
+                if self.loaded.contains(name) {
+                    continue;
                 }
+                // The baseline keys an orphan by its own path, which is
+                // the whole finding (`src:V31`).
+                if self.baseline.known(&crate::baseline::Key {
+                    file: name,
+                    rule: Rule::OrphanExtract,
+                    text: name,
+                }) {
+                    continue;
+                }
+                self.report.push(orphan(name, *guest, prefix));
             }
+        }
+        if whole && !self.baseline.writing() {
+            // An entry no violation matched is the file shrinking, said
+            // where it can be known (`src:V33`). A writing run says
+            // nothing here -- the rewrite itself drops the entry, and the
+            // diff says what went.
+            for entry in self.baseline.stale() {
+                self.report.warn(Warning {
+                    code: crate::baseline::STALE.to_owned(),
+                    file: Some(PathBuf::from(&entry.file)),
+                    message: format!(
+                        "no violation matched this baseline entry: {} `{}`; refresh with \
+                         `xnl graph --write-baseline` (src:V33)",
+                        entry.rule.as_str(),
+                        entry.text
+                    ),
+                });
+            }
+        }
+        if self.baseline.writing() {
+            if !whole {
+                return Err(GraphError::Baseline(crate::baseline::BaselineError {
+                    path: root.join(crate::baseline::FILE),
+                    message: "--write-baseline needs a whole-tree run: it rewrites the file \
+                              from what this run matched, and a named-path run would drop \
+                              every other file's entries (src/cli:V103)"
+                        .to_owned(),
+                }));
+            }
+            let count = crate::baseline::write(root, self.baseline)?;
+            self.report.warn(Warning {
+                code: crate::baseline::WRITTEN.to_owned(),
+                file: None,
+                message: format!(
+                    "{} written: {count} known violations (src:V31)",
+                    crate::baseline::FILE
+                ),
+            });
         }
         let mut edges = self.edges;
         edges.sort_by(|a, b| {
             (&a.host, a.line, a.col, &a.extract).cmp(&(&b.host, b.line, b.col, &b.extract))
         });
-        Graph {
+        Ok(Graph {
             edges,
             report: self.report,
-        }
+        })
     }
 }
 
