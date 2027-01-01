@@ -19,7 +19,7 @@ sib|src/discover|candidate discovery: `git ls-files` \| named paths, normalisati
 sib|src/registry|language registry: `hosts()`, `guests()`, feature gates, feature names
 
 ## §V INVARIANTS
-V13: unclaimed file (0 hosts claim, named or not) ⊥ scanned & ⊥ reported by default; `--strict-hosts` \| `[langs] unclaimed = "error"` → exit 2 "host unsupported"; `warn` → warning.
+V13: unclaimed file (0 hosts claim, named or not) ⊥ scanned & ⊥ reported by default; `--strict-hosts` \| `[langs] unclaimed = "error"` → exit 2 "host unsupported", naming the feature of the extension's language only if ∃ & it brings a file host: guest-only (python) → "no {id} host"; library-only host (markdown, claims ⊥ file, `languages:C18`) → "library callers only", ⊥ feature, in every build; `warn` → warning.
 V42: guest compiled out: site whose `guest` ∉ `guests()` → per `[langs] missing_guest` (default `error`: exit 2 naming guest & its feature `lang-<guest>` if ∃; `warn` → warning; `ignore`); guest named by shebang (`Host::guest_by_shebang`) → warning `missing-guest` always; ⊥ guessing trivial/non-trivial.
 V95: scan parallel per file, results merged then sorted (`src:V11`) ∴ output byte-identical to serial run; `--jobs N` (default cores).
 V120: scan throughput recorded (files/s over the M2 corpus & a synthetic large tree); regression beyond recorded budget = warning `slow-scan`, ⊥ gate failure (timing noise); budget raise only w/ Why.
@@ -49,3 +49,4 @@ B7|2026-09-26|direction command printed path unquoted ∴ space \| quote → pas
 B8|2026-09-26|`languages/ci/nix:V170` shebang site → guest ∉ any build (python ...) → V42 exit 2 ∀ run, shell findings hidden; message named `lang-python`, ⊥ ∃|`Host::guest_by_shebang` → warning always; message names feature only if ∃ (`FEATURED`)
 B10|2026-09-26|`--strict-hosts` refusal built `lang-<id>` from the extension's language ∴ `.py` → "rebuild with feature `lang-python`", ⊥ ∃ (B8 fixed guests only)|name the feature only if it exists (`registry::existing_feature`), else "no support ... yet"
 B12|2026-09-27|extract direction `Judgment` ∀ site after `src/extract:V4` landed (B6: until the extract contract)|`Mechanical` `xnl extract <file>:<line>` iff `src/extract` `viable`, else `Judgment` w/ its why
+B15|2027-01-01|`--strict-hosts` refusal of `guide.markdown` named `lang-markdown` in a default build (the feature ∃ & markdown has a host) but that host claims ⊥ file (`languages:C18`) ∴ the rebuild it advised still refused|`registry::library_only` → message says markdown's host is for library callers only, ⊥ feature, with or without `lang-markdown` (V13)
