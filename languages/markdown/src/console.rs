@@ -202,18 +202,15 @@ impl Command {
             if let Some((start, plain)) = word.take() {
                 self.word(line.get(start..i).filter(|_| plain));
             }
-            i = self.metachar(bytes, i);
+            i = self.metachar(bytes, i, byte);
         }
         if let Some((start, plain)) = word.filter(|_| self.quote.is_none()) {
             self.word(line.get(start..).filter(|_| plain));
         }
     }
 
-    /// Reads the blank or metacharacter at `i`; the index past it.
-    fn metachar(&mut self, bytes: &[u8], i: usize) -> usize {
-        let Some(byte) = at(bytes, i) else {
-            return i + 1;
-        };
+    /// Reads `byte`, the blank or metacharacter at `i`; the index past it.
+    fn metachar(&mut self, bytes: &[u8], i: usize, byte: u8) -> usize {
         if matches!(byte, b' ' | b'\t') {
             return i + 1;
         }
