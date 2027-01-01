@@ -2030,6 +2030,36 @@ fn an_unclaimed_file_names_only_a_feature_that_exists() {
     assert!(nix.contains("`lang-nix`"), "{nix}");
 }
 
+/// Markdown's host claims no file in any build (`languages:C18`), so a
+/// `.markdown` refusal never advises `lang-markdown`: that rebuild would
+/// refuse the same file again (`src/check:V13`, `src/check:B15`). Through
+/// the real registry, so it holds with the feature on and off.
+#[test]
+#[ignore = "RED: fails until the fix for src/check:B15"]
+fn an_unclaimed_markdown_file_says_the_host_is_library_only_in_every_build() {
+    let sandbox = Sandbox::new();
+    let root = tree(&sandbox, &[("guide.markdown", "# guide\n")]);
+    let e = super::check(&root, &Config::default(), &strict(&["guide.markdown"]))
+        .err()
+        .unwrap_or_else(|| panic!("no host claims a markdown file"));
+    assert_eq!(e.exit_code(), 2);
+    let text = e.to_string();
+    assert!(
+        text.starts_with("guide.markdown: host unsupported"),
+        "{text}"
+    );
+    assert!(!text.contains("lang-markdown"), "{text}");
+    assert!(!text.contains("compiled out"), "{text}");
+    assert!(text.contains("library callers only"), "{text}");
+    let told = CheckError::Unclaimed {
+        file: PathBuf::from("guide.markdown"),
+        missing: Some(LangId::Markdown),
+    }
+    .to_string();
+    assert!(!told.contains("lang-markdown"), "{told}");
+    assert!(told.contains("library callers only"), "{told}");
+}
+
 /// A `fmt::Write` that takes `room` bytes, then refuses.
 struct Capped {
     room: usize,

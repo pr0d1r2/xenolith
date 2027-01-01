@@ -162,6 +162,31 @@ fn a_fence_naming_another_language_is_documentation() {
     }
 }
 
+/// A shebang never restores shell to a block whose info word names
+/// another language (`languages/markdown:V361`, `languages/markdown:B14`).
+#[test]
+#[ignore = "RED: fails until the fix for languages/markdown:B14"]
+fn a_shell_shebang_in_a_fence_naming_another_language_is_no_site() {
+    for info in ["text", "python", "diff", "TEXT title=\"x\""] {
+        let src = format!("```{info}\n#!/bin/sh\necho one\n```\n");
+        assert!(sites(&src).is_empty(), "{info}");
+    }
+}
+
+/// The shebang still decides for a shell word and an untagged block
+/// (`languages/markdown:V361`).
+#[test]
+fn a_shell_shebang_keeps_a_shell_fence_and_an_untagged_block_shell() {
+    for src in [
+        "```sh\n#!/bin/sh\necho one\n```\n",
+        "```bash\n#!/usr/bin/env bash\necho one\n```\n",
+        "```\n#!/bin/sh\necho one\n```\n",
+        "    #!/bin/sh\n    echo one\n",
+    ] {
+        assert_eq!(only(src).guest, LangId::Shell, "{src}");
+    }
+}
+
 #[test]
 fn an_unclosed_fence_runs_to_the_end_of_the_document() {
     let src = "```sh\necho one\n";
