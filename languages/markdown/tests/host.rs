@@ -425,7 +425,6 @@ fn console_text_keeps_one_line_per_body_line() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- a console loop keeps its body"]
 fn a_console_loop_keeps_its_continuation_lines() {
     let src = concat!(
         "```console\n$ for f in *; do\n>   echo \"$f\"\n> done\nout\n",

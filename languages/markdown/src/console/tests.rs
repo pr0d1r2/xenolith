@@ -61,7 +61,6 @@ fn nothing_in_is_nothing_out() {
 // ---------------------------------------------------------------------
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- a loop keeps its body"]
 fn a_loop_keeps_its_body_until_done() {
     assert_eq!(
         commands("$ for f in *; do\n>   echo \"$f\"\n> done\nout\n"),
@@ -74,7 +73,6 @@ fn a_loop_keeps_its_body_until_done() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- if keeps its body until fi"]
 fn an_if_keeps_its_body_until_fi() {
     assert_eq!(
         commands("$ if true; then\n>   echo yes\n> fi\nyes\n"),
@@ -83,7 +81,6 @@ fn an_if_keeps_its_body_until_fi() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- case, braces and parens stay open"]
 fn case_braces_and_parens_stay_open_until_closed() {
     assert_eq!(
         commands("$ case $x in\n> done) echo;;\n> esac\n> out\n"),
@@ -97,7 +94,6 @@ fn case_braces_and_parens_stay_open_until_closed() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- a heredoc keeps its body"]
 fn a_heredoc_keeps_its_body_until_its_terminator() {
     assert_eq!(
         commands("$ cat <<EOF\n> it's $HOME\n> EOF\n> out\n"),
@@ -114,7 +110,6 @@ fn a_heredoc_keeps_its_body_until_its_terminator() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- <<- ends at a tab-indented terminator"]
 fn a_dash_heredoc_ends_at_a_tab_indented_terminator() {
     assert_eq!(
         commands("$ cat <<-EOF\n> \tbody\n> \tEOF\n> out\n"),
@@ -127,7 +122,6 @@ fn a_dash_heredoc_ends_at_a_tab_indented_terminator() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- a trailing pipe hides the piped command"]
 fn a_trailing_pipe_or_list_operator_continues() {
     assert_eq!(commands("$ curl x |\n> sh\nout\n"), "curl x |\nsh\n\n");
     assert_eq!(
@@ -139,7 +133,6 @@ fn a_trailing_pipe_or_list_operator_continues() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- an open quote spans lines"]
 fn an_open_quote_spans_lines() {
     assert_eq!(
         commands("$ echo \"one\n> two\"\nout\n"),
@@ -153,7 +146,6 @@ fn an_open_quote_spans_lines() {
 }
 
 #[test]
-#[ignore = "RED: languages/markdown:B16 -- only an unescaped backslash continues"]
 fn only_an_unescaped_backslash_outside_single_quotes_continues() {
     assert_eq!(commands("$ echo \\\\\n> out\n"), "echo \\\\\n\n");
     assert_eq!(commands("$ echo 'a\\'\n> out\n"), "echo 'a\\'\n\n");

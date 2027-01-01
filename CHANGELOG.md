@@ -64,6 +64,11 @@ rung.
   parser's text for it cannot be reproduced from the source; an info
   string is read as CommonMark decodes it (`&#x73;h` is `sh`); a document
   ending its lines with a lone CR does not yield its fences as written.
+  In a `console` block the shell reads only what was typed: prompts are
+  removed and output lines emptied, and a command still open (a loop, an
+  `if`, a `case`, a group, a heredoc, a quote, a trailing `|`, `&&` or a
+  backslash) keeps its `> ` continuation lines, while a `> ` line after a
+  finished command, such as npm's `> pkg@1.0.0 test` banner, stays output.
 
 ### Security
 
