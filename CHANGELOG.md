@@ -21,7 +21,7 @@ fleet. The parity describes the *release*, not the work that went into it.
 |---|---|---|---|
 | `0.1` | odd | **first public artifact.** Every verb over six languages -- nix, pkl and shell end to end, just, tcl and xml as the fleet hooks they replace -- each a crate behind its own `lang-*` feature; extraction for nix, pkl and just hosts; the nix package with its linters; the public doc set and the release machinery | reached |
 | `0.2` | even | that surface settled: what the first users found, fixed -- no grammar vendored as C, valid Tcl no longer refused, a package for Intel Macs -- plus python as the first guest from the data family | reached |
-| `0.3` | odd | **a library-only Markdown host.** `xenolith-lang-markdown`, behind the non-default `lang-markdown`, hands library callers the shell in Markdown code blocks; `xnl` itself is unchanged. A minor, off the milestone order, because `LangId` and `DelimKind` gain variants (`nix:V111`); M4 (CI languages) takes the next rung | reached |
+| `0.3` | odd | **a library-only Markdown host.** `xenolith-lang-markdown`, behind the non-default `lang-markdown`, hands library callers the shell in Markdown code blocks; `xnl` scans no file as Markdown, and only gains a `markdown` row in `xnl langs`. A minor, off the milestone order, because `LangId` and `DelimKind` gain variants (`nix:V111`); M4 (CI languages) takes the next rung | reached |
 | later | -- | one language family per milestone, in the order the language survey sets (`.:C25`): CI, data, web and application languages, then test hosts | planned |
 | `1.0` | -- | the contract frozen: the CLI surface, the JSON output, the `xenolith.toml` schema and the library API | planned |
 
@@ -36,7 +36,8 @@ behind the full gate, and never by hand.
 ## [0.3.0] - 2027-01-01
 
 A library-only Markdown host, plus a dependency update off three
-advisories; no `xnl` output changes, with or without the new feature. Odd rung
+advisories; `xnl` scans no file as Markdown, with or without the new
+feature, and its output changes only where it names languages (below). Odd rung
 (CHANGELOG ladder, `nix:V110`). A minor rather than a patch because
 `LangId` and `DelimKind` in `xenolith-lang-api` gain variants, which
 breaks a caller that matches either enum exhaustively (`nix:V111`). It is
@@ -49,7 +50,12 @@ rung.
   is **not** in `default`: `MarkdownHost::sites` returns the fenced and
   indented code blocks of a Markdown document that hold shell, for
   library callers (`languages:C18`). `xnl` never claims a Markdown file,
-  with or without the feature, so no `xnl` output changes. `LangId` gains
+  with or without the feature, so no file is scanned as Markdown and no
+  finding changes. What `xnl` does print differently: `xnl langs` lists
+  `markdown` (compiled-in or compiled-out, with `lang-markdown`) in its
+  human and JSON output, and `xnl check --strict-hosts` refusing a
+  `.markdown` file says Markdown's host is for library callers only,
+  rather than that no crate provides it. `LangId` gains
   `Markdown` and `DelimKind` gains `MarkdownFence` and `MarkdownIndented`;
   a caller matching either enum exhaustively must add the new arms. A
   fence whose info word names another language (`text`, `python`) is no

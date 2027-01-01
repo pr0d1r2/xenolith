@@ -150,8 +150,10 @@ xenolith-lang-xml = { path = "languages/data/xml", version = "0.3.0", optional =
 default = ["lang-just", "lang-nix", "lang-pkl", "lang-python", "lang-shell", "lang-tcl", "lang-xml"]
 lang-just = ["dep:xenolith-lang-just"]
 # NOT in `default` (`languages:C18`, `src:C1`): the markdown host claims no
-# file, so `xnl` is unchanged with or without it. The feature exists so a
-# library caller of this crate can reach `registry::host(LangId::Markdown)`.
+# file, so `xnl` scans no file as Markdown with or without it; only the
+# `markdown` row of `xnl langs` says compiled-in or compiled-out. The
+# feature exists so a library caller of this crate can reach
+# `registry::host(LangId::Markdown)`.
 lang-markdown = ["dep:xenolith-lang-markdown"]
 lang-nix = ["dep:xenolith-lang-nix"]
 lang-pkl = ["dep:xenolith-lang-pkl"]

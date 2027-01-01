@@ -2035,7 +2035,6 @@ fn an_unclaimed_file_names_only_a_feature_that_exists() {
 /// refuse the same file again (`src/check:V13`, `src/check:B15`). Through
 /// the real registry, so it holds with the feature on and off.
 #[test]
-#[ignore = "RED: fails until the fix for src/check:B15"]
 fn an_unclaimed_markdown_file_says_the_host_is_library_only_in_every_build() {
     let sandbox = Sandbox::new();
     let root = tree(&sandbox, &[("guide.markdown", "# guide\n")]);
@@ -2077,7 +2076,12 @@ fn a_refused_write_stops_the_unclaimed_message_where_it_failed() {
     use std::fmt::Write as _;
 
     let head = "a.nix: host unsupported: no host in this build claims it";
-    for missing in [Some(LangId::Nix), Some(LangId::Python), Some(LangId::Sql)] {
+    for missing in [
+        Some(LangId::Nix),
+        Some(LangId::Python),
+        Some(LangId::Sql),
+        Some(LangId::Markdown),
+    ] {
         let e = CheckError::Unclaimed {
             file: PathBuf::from("a.nix"),
             missing,

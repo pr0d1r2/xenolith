@@ -143,6 +143,11 @@ impl fmt::Display for CheckError {
                 // Only a feature that exists is named (`src:V30`, `src/check:B10`),
                 // and only one that would bring a host.
                 match missing.map(|id| (id, registry::existing_feature(id))) {
+                    Some((id, _)) if registry::library_only(id) => write!(
+                        f,
+                        "; xenolith's {id} host is for library callers only and claims \
+                         no file, in every build (languages:C18)"
+                    )?,
                     Some((id, Some(_))) if registry::guest_only(id) => write!(
                         f,
                         "; xenolith reads {id} only where another language embeds it, \
@@ -339,7 +344,9 @@ fn unclaimed(
     let missing = Path::new(name)
         .extension()
         .and_then(|ext| LangId::from_name(&ext.to_string_lossy()))
-        .filter(|id| !langs.hosts.iter().any(|host| host.id() == *id));
+        .filter(|id| {
+            registry::library_only(*id) || !langs.hosts.iter().any(|host| host.id() == *id)
+        });
     match policy {
         Policy::Ignore => Ok(()),
         Policy::Warn => {

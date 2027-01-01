@@ -123,6 +123,12 @@ const FEATURED: &[LangId] = &[
 /// anyone after it.
 const GUEST_ONLY: &[LangId] = &[LangId::Python];
 
+/// The languages whose crate is a host for library callers only
+/// (`languages:C18`): the host is registered with its feature, but it
+/// claims no file in any build, so a message about an unclaimed file must
+/// not send anyone after the feature either (`src/check:B15`).
+const LIBRARY_ONLY: &[LangId] = &[LangId::Markdown];
+
 /// [`feature`] for `id` when that feature exists, else `None`: no crate
 /// provides the language yet, and no build can have it.
 #[must_use]
@@ -134,6 +140,13 @@ pub fn existing_feature(id: LangId) -> Option<String> {
 #[must_use]
 pub fn guest_only(id: LangId) -> bool {
     GUEST_ONLY.contains(&id)
+}
+
+/// Whether `id`'s host is for library callers only, so no build claims
+/// a file for it (`languages:C18`).
+#[must_use]
+pub fn library_only(id: LangId) -> bool {
+    LIBRARY_ONLY.contains(&id)
 }
 
 /// How a message says a build lacks `id`: the feature to rebuild with,
