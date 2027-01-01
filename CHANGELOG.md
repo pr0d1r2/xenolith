@@ -52,6 +52,8 @@ rung.
   with or without the feature, so no `xnl` output changes. `LangId` gains
   `Markdown` and `DelimKind` gains `MarkdownFence` and `MarkdownIndented`;
   a caller matching either enum exhaustively must add the new arms. A
+  fence whose info word names another language (`text`, `python`) is no
+  site, even when its body opens with a shell shebang. A
   block that holds no shell never fails the document, even when the
   parser's text for it cannot be reproduced from the source; an info
   string is read as CommonMark decodes it (`&#x73;h` is `sh`); a document

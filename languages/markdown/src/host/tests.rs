@@ -49,7 +49,6 @@ fn the_guest_is_shell_unless_something_removes_it() {
 /// Another info word is no site whatever the shebang says
 /// (`languages/markdown:B14`).
 #[test]
-#[ignore = "RED: fails until the fix for languages/markdown:B14"]
 fn a_shebang_does_not_restore_shell_under_another_word() {
     assert_eq!(guest(Some("text"), "#!/bin/sh\necho one\n"), None);
     assert_eq!(guest(Some("text"), "#!/usr/bin/env bash\n"), None);

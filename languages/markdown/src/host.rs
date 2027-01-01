@@ -7,8 +7,9 @@
 //!
 //! The guest is found by exclusion (`languages:V81`): shell is the one
 //! candidate; an info word naming a shell keeps it, one naming anything
-//! else removes it, and a shebang on the body's first line naming another
-//! language removes it too. Whether an untagged body really IS shell is
+//! else removes it whatever the body says, and for a shell word or no
+//! word a shebang on the body's first line naming another language
+//! removes it too. Whether an untagged body really IS shell is
 //! the guest's parse to decide (`languages:V77`), and this crate does not
 //! link the shell crate (`languages:C24`).
 //!
@@ -65,8 +66,16 @@ pub(crate) fn context(word: Option<&str>) -> (Option<&'static [LangId]>, Option<
 
 /// The guest of a block whose info word is `word` and whose text, as the
 /// guest reads it, is `text`; `None` when exclusion leaves nothing.
+///
+/// A word naming another language is no site before detection runs: the
+/// shared detector lets a shebang rebuild from the candidates (stage 3),
+/// which would turn a `text` fence quoting `#!/bin/sh` back into shell
+/// (`languages/markdown:V361`, `languages/markdown:B14`).
 pub(crate) fn guest(word: Option<&str>, text: &str) -> Option<LangId> {
     let (context, _) = context(word);
+    if context.is_some_and(<[LangId]>::is_empty) {
+        return None;
+    }
     let shebang = shebang::parse(text).and_then(|line| shebang::guest_of(&line));
     detect_guest(Detection {
         candidates: CANDIDATES,

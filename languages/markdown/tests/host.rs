@@ -165,7 +165,6 @@ fn a_fence_naming_another_language_is_documentation() {
 /// A shebang never restores shell to a block whose info word names
 /// another language (`languages/markdown:V361`, `languages/markdown:B14`).
 #[test]
-#[ignore = "RED: fails until the fix for languages/markdown:B14"]
 fn a_shell_shebang_in_a_fence_naming_another_language_is_no_site() {
     for info in ["text", "python", "diff", "TEXT title=\"x\""] {
         let src = format!("```{info}\n#!/bin/sh\necho one\n```\n");
