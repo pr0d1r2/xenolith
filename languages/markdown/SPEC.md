@@ -23,7 +23,7 @@ sib|languages/ruby|ruby parser, ruby host sinks
 
 - `MarkdownHost`: `claims` → false ∀ path (V359); `sites(src)` → code block sites sorted by span (V360, V361); `unescape(&Delim, raw)` → body as the guest reads it (V360, V362); `loads`, `rewrite`, `inline`, `escape`, `placement` → `Unsupported` (⊥ extract, C18, `languages/api:V37`); `checks`, `fixers` ∅ (⊥ claimed ∴ ⊥ linted).
 - sinks: fenced code block (backtick \| tilde fence, CommonMark) & indented code block, at any container depth (list item, block quote). ⊥ inline code, ⊥ HTML block, ⊥ fence text inside another code block (`languages:V2`).
-- `DelimKind::MarkdownFence { info, strip }` \| `MarkdownIndented { strip }`: `info` = info string as written, trimmed; `strip[i]` = leading bytes of body line `i` that belong to containers or fence indent, from the parser's text offsets.
+- `DelimKind::MarkdownFence { info, strip }` \| `MarkdownIndented { strip }`: `info` = info string decoded per CommonMark (entities & backslash escapes: `&#x73;h` → `sh`), trimmed; `strip[i]` = leading bytes of body line `i` that belong to containers or fence indent, from the parser's text offsets.
 - sink names: `fence` (no info), `fence:<word>` (first info word, ASCII lowercase), `indented`.
 
 ## §R RESEARCH
@@ -34,7 +34,7 @@ R358|parser 2027-01-01|`pulldown-cmark` 0.13 (MIT): CommonMark parser, pure Rust
 ## §V INVARIANTS
 
 V359: `claims` false ∀ path & head (`languages:C18`) ∴ `xnl check`/`extract`/`graph`/`lint` ⊥ read markdown in any build; `Host::sites` is the library entry point.
-V360: ∀ code block → open = opening fence line (block start → past its newline), close = closing fence line (empty at block end when unclosed), body = lines between, raw incl. container prefixes; indented: open & close empty. spans from parser offsets (`languages/api/src/site:V38`). `unescape` = each line minus `strip[i]` bytes, CRLF → LF; ≡ the parser's code text, checked in `sites`: disagreement ⇒ `Error::Parse` naming the line, ⊥ a body that differs.
+V360: ∀ code block → open = opening fence line (block start → past its newline), close = closing fence line (empty at block end when unclosed), body = lines between, raw incl. container prefixes; indented: open & close empty. spans from parser offsets (`languages/api/src/site:V38`). `unescape` = each line minus `strip[i]` bytes, CRLF → LF; ≡ the parser's code text, checked in `sites` ∀ block that is a site (V361): disagreement (a tab partly inside a container's or the fence's own indent) ⇒ `Error::Parse` naming the line, ⊥ a body that differs; a block ⊥ site is ⊥ checked ∴ never fails the document. known limit: a lone CR (⊥ LF) is ⊥ a line ending to the parser (CommonMark says it is) ∴ a document ending lines with lone CR ⊥ yields its fences as written.
 V361: guest by exclusion (`languages:V81`), candidates = [shell]: first info word ∈ {`sh`, `bash`, `zsh`} → context [shell], dialect = word; `shell` \| `console` → context [shell], dialect ⊥; other word → context ∅ ⇒ ⊥ site (docs of another language, C18); no info \| indented → ⊥ context; shebang on body's first line → `shebang::guest_of` (stage 3). 1 left → site; 0 ⇒ ⊥ site. untagged body ⊥ shell → caller's guest parse (`languages:V77`, ⊥ link shell `languages:C24`).
 V362: `console` (info word) body, after strip: line `$ ` \| `# ` → command w/o prefix; command ending `\` → next line continues (leading `> ` removed); other line → output, emptied to its newline ∴ line N of body = line N of guest text.
 
@@ -49,3 +49,4 @@ id|status|task|cites
 ## §B BUGS
 
 id|date|cause|fix
+B13|2027-01-01|the V360 reproduction check ran ∀ code block before the guest filter (V361) ∴ one block ⊥ shell whose body no span reproduces (a make recipe's tab in a list item) failed the whole document & its shell sites were lost|check only blocks that become sites; `Error::Parse` names a fence's own indent too (V360)
