@@ -425,6 +425,20 @@ fn console_text_keeps_one_line_per_body_line() {
 }
 
 #[test]
+#[ignore = "RED: languages/markdown:B16 -- a console loop keeps its body"]
+fn a_console_loop_keeps_its_continuation_lines() {
+    let src = concat!(
+        "```console\n$ for f in *; do\n>   echo \"$f\"\n> done\nout\n",
+        "$ npm test\n> pkg@1.0.0 test\n```\n",
+    );
+    let site = only(src);
+    assert_eq!(
+        guest_text(src, &site),
+        "for f in *; do\n  echo \"$f\"\ndone\n\nnpm test\n\n"
+    );
+}
+
+#[test]
 fn a_prompt_rule_applies_only_to_console_fences() {
     let src = "```sh\n$ echo one\n```\n";
     let site = only(src);
