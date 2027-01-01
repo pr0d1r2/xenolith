@@ -17,6 +17,7 @@ use crate::registry::existing_feature;
 fn built_with(id: LangId) -> bool {
     [
         (LangId::Just, cfg!(feature = "lang-just")),
+        (LangId::Markdown, cfg!(feature = "lang-markdown")),
         (LangId::Nix, cfg!(feature = "lang-nix")),
         (LangId::Pkl, cfg!(feature = "lang-pkl")),
         (LangId::Python, cfg!(feature = "lang-python")),

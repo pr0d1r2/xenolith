@@ -182,11 +182,12 @@ fn an_empty_fence_is_a_site_with_an_empty_body() {
 #[test]
 fn every_fence_is_reported_in_source_order() {
     let src = "```sh\necho one\n```\n\ntext\n\n```bash\necho two\n```\n";
-    let all = sites(src);
-    assert_eq!(all.len(), 2);
-    assert!(all[0].delim.body.start < all[1].delim.body.start);
-    assert_eq!(dialect(&all[0]), Some("sh"));
-    assert_eq!(dialect(&all[1]), Some("bash"));
+    let [first, second] = sites(src).try_into().unwrap_or_else(|all: Vec<Site>| {
+        panic!("expected two sites, got {all:?}");
+    });
+    assert!(first.delim.body.start < second.delim.body.start);
+    assert_eq!(dialect(&first), Some("sh"));
+    assert_eq!(dialect(&second), Some("bash"));
 }
 
 #[test]

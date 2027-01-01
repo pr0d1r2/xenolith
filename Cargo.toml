@@ -21,6 +21,7 @@ members = [
   "languages/ci/pkl",
   "languages/data/python",
   "languages/data/xml",
+  "languages/markdown",
   "languages/shebang",
   "languages/shells/shell",
   "languages/shells/tcl",
@@ -83,6 +84,7 @@ include = ["Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md", "src/**", "test
 [package.metadata.docs.rs]
 features = [
   "lang-just",
+  "lang-markdown",
   "lang-nix",
   "lang-pkl",
   "lang-python",
@@ -126,6 +128,7 @@ toml = { version = "1", default-features = false, features = ["std", "parse", "s
 # the grammars they use -- a tree-sitter grammar is the largest thing in
 # this closure, and `xnl` with two languages should not ship eighteen.
 xenolith-lang-just = { path = "languages/ci/just", version = "0.2.1", optional = true }
+xenolith-lang-markdown = { path = "languages/markdown", version = "0.2.1", optional = true }
 xenolith-lang-nix = { path = "languages/ci/nix", version = "0.2.1", optional = true }
 xenolith-lang-pkl = { path = "languages/ci/pkl", version = "0.2.1", optional = true }
 xenolith-lang-python = { path = "languages/data/python", version = "0.2.1", optional = true }
@@ -146,6 +149,10 @@ xenolith-lang-xml = { path = "languages/data/xml", version = "0.2.1", optional =
 [features]
 default = ["lang-just", "lang-nix", "lang-pkl", "lang-python", "lang-shell", "lang-tcl", "lang-xml"]
 lang-just = ["dep:xenolith-lang-just"]
+# NOT in `default` (`languages:C18`, `src:C1`): the markdown host claims no
+# file, so `xnl` is unchanged with or without it. The feature exists so a
+# library caller of this crate can reach `registry::host(LangId::Markdown)`.
+lang-markdown = ["dep:xenolith-lang-markdown"]
 lang-nix = ["dep:xenolith-lang-nix"]
 lang-pkl = ["dep:xenolith-lang-pkl"]
 lang-python = ["dep:xenolith-lang-python"]

@@ -36,6 +36,10 @@ pub const MISSING_GUEST: &str = "missing-guest";
 const HOSTS: &[&dyn Host] = &[
     #[cfg(feature = "lang-just")]
     &xenolith_lang_just::JustHost,
+    // Claims no file (`languages:C18`): here for `host(LangId::Markdown)`,
+    // never scanned by an engine.
+    #[cfg(feature = "lang-markdown")]
+    &xenolith_lang_markdown::MarkdownHost,
     #[cfg(feature = "lang-nix")]
     &xenolith_lang_nix::NixHost,
     #[cfg(feature = "lang-pkl")]
@@ -104,6 +108,7 @@ pub fn feature(id: LangId) -> String {
 /// provides (`src/check:V42`, `src/check:B8`).
 const FEATURED: &[LangId] = &[
     LangId::Just,
+    LangId::Markdown,
     LangId::Nix,
     LangId::Pkl,
     LangId::Python,
