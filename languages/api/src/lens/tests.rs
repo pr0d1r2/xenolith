@@ -34,6 +34,11 @@ fn every_kind() -> Vec<DelimKind> {
         DelimKind::ArgvString,
         DelimKind::JustRecipe,
         DelimKind::JustShebangRecipe,
+        DelimKind::MarkdownFence {
+            info: "sh".into(),
+            strip: vec![2],
+        },
+        DelimKind::MarkdownIndented { strip: vec![4] },
     ];
     for kind in &kinds {
         match kind {
@@ -47,7 +52,9 @@ fn every_kind() -> Vec<DelimKind> {
             | DelimKind::RubyHeredoc { .. }
             | DelimKind::ArgvString
             | DelimKind::JustRecipe
-            | DelimKind::JustShebangRecipe => {}
+            | DelimKind::JustShebangRecipe
+            | DelimKind::MarkdownFence { .. }
+            | DelimKind::MarkdownIndented { .. } => {}
         }
     }
     kinds

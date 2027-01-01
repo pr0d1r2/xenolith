@@ -42,10 +42,9 @@ V362: `console` (info word) body, after strip: line `$ ` \| `# ` → command w/o
 
 | id | scope | tasks | done-when |
 |----|-------|-------|-----------|
-| M3 | publication | T363 | `sites` yields shell fences w/ fixtures (`tests:V15`) |
+| M3 | publication |  | `sites` yields shell fences w/ fixtures (`tests:V15`) |
 
 id|status|task|cites
-T363|.|crate, fixtures ∀ sink, negative ∀ ⊥ sink, console rule, root `lang-markdown` wiring|V359,V360,V361,V362
 
 ## §B BUGS
 

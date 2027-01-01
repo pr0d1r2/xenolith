@@ -1,0 +1,33 @@
+[package]
+name = "xenolith-lang-markdown"
+description = "Markdown support for xenolith: code blocks holding shell, as sites for library callers"
+keywords = ["xenolith", "markdown", "shell", "lint", "commonmark"]
+categories = ["development-tools"]
+documentation = "https://docs.rs/xenolith-lang-markdown"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+# The closed form (`nix:V112`): what ships is named, so a file added beside
+# the crate stays out of the package until it is listed here.
+include = ["Cargo.toml", "README.md", "src/**", "tests/**"]
+
+# Two dependencies (`languages/api:V32`): the api contract and the Markdown
+# reader. The guest is NAMED as `LangId::Shell` and never linked
+# (`languages:C24`).
+[dependencies]
+xenolith-lang-api = { path = "../api", version = "0.2.1" }
+# pulldown-cmark (MIT), a CommonMark parser in pure Rust: no grammar to
+# compile from C, and its offset iterator gives every code block's range
+# and the byte range of each piece of its text, so spans come from the
+# parser, never from scanning for backticks (`languages:C4`,
+# `languages/markdown:R358`). Default features off: `getopts` serves its
+# command-line tool and `html` its renderer, and this crate uses neither.
+pulldown-cmark = { version = "0.13", default-features = false }
+
+[lints]
+workspace = true

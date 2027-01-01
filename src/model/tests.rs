@@ -479,6 +479,17 @@ fn every_delimiter_kind_has_its_own_kebab_case_name() {
         (DelimKind::ArgvString, "argv-string"),
         (DelimKind::JustRecipe, "just-recipe"),
         (DelimKind::JustShebangRecipe, "just-shebang-recipe"),
+        (
+            DelimKind::MarkdownFence {
+                info: "sh".to_owned(),
+                strip: vec![0],
+            },
+            "markdown-fence",
+        ),
+        (
+            DelimKind::MarkdownIndented { strip: vec![4] },
+            "markdown-indented",
+        ),
     ];
     let mut names = Vec::new();
     for (kind, want) in &kinds {

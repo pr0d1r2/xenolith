@@ -75,6 +75,9 @@ pub enum LangId {
     Js,
     /// just, a host whose recipe bodies hold shell.
     Just,
+    /// Markdown, a host of shell in code blocks for library callers only;
+    /// `xnl` never claims a Markdown file (`languages:C18`).
+    Markdown,
     /// Nix, a host of shell in strings and script attributes.
     Nix,
     /// Perl, a guest only.
@@ -115,6 +118,7 @@ impl LangId {
         LangId::Jq,
         LangId::Js,
         LangId::Just,
+        LangId::Markdown,
         LangId::Nix,
         LangId::Perl,
         LangId::Pkl,
@@ -149,6 +153,7 @@ impl LangId {
             LangId::Jq => "jq",
             LangId::Js => "js",
             LangId::Just => "just",
+            LangId::Markdown => "markdown",
             LangId::Nix => "nix",
             LangId::Perl => "perl",
             LangId::Pkl => "pkl",

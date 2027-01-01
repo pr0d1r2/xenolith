@@ -129,6 +129,24 @@ pub enum DelimKind {
     /// A just recipe whose first line is a shebang, which makes the whole
     /// body one script rather than a line-per-command sequence.
     JustShebangRecipe,
+    /// A Markdown fenced code block, backtick or tilde
+    /// (`languages/markdown:V360`).
+    MarkdownFence {
+        /// The info string as written, trimmed: `sh`, `console`,
+        /// `sh title`. Empty for an untagged fence.
+        info: String,
+        /// Per body line, the leading bytes that belong to the block's
+        /// containers or the fence's own indent -- a list item's indent,
+        /// a block quote's `> ` -- read off the parser's offsets, so
+        /// [`crate::Host::unescape`] can drop them.
+        strip: Vec<usize>,
+    },
+    /// A Markdown indented code block, with no delimiters of its own.
+    MarkdownIndented {
+        /// Per body line, the leading bytes that are indent or container
+        /// prefix, as for [`DelimKind::MarkdownFence`].
+        strip: Vec<usize>,
+    },
 }
 
 impl DelimKind {

@@ -13,15 +13,15 @@ from those three sources, and the gate fails when it drifts from them.
 
 ## Crates compiled into `xnl`
 
-**41 third-party crates** are in the normal-dependency closure of the
+**44 third-party crates** are in the normal-dependency closure of the
 published crates -- `xenolith` and its language crates, every `lang-*`
 feature on. Dev-dependencies are excluded: they are not distributed in
 anything you run. So is `xenolith-dev`, which is never published.
 
 | licence | crates |
 |---|---|
-| `MIT OR Apache-2.0` | 24 |
-| `MIT` | 10 |
+| `MIT OR Apache-2.0` | 26 |
+| `MIT` | 11 |
 | `Apache-2.0 OR MIT` | 2 |
 | `Unlicense OR MIT` | 2 |
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 |
@@ -41,6 +41,7 @@ normal dependencies all the same.
 | crate | version | licence |
 |---|---|---|
 | `aho-corasick` | 1.1.5 | `Unlicense OR MIT` |
+| `bitflags` | 2.13.4 | `MIT OR Apache-2.0` |
 | `countme` | 3.0.1 | `MIT OR Apache-2.0` |
 | `equivalent` | 1.0.2 | `Apache-2.0 OR MIT` |
 | `foldhash` | 0.2.0 | `Zlib` |
@@ -52,6 +53,7 @@ normal dependencies all the same.
 | `memchr` | 2.8.3 | `Unlicense OR MIT` |
 | `pklr` | 5.2.1 | `MIT` |
 | `proc-macro2` | 1.0.107 | `MIT OR Apache-2.0` |
+| `pulldown-cmark` | 0.13.6 | `MIT` |
 | `quick-xml` | 0.42.0 | `MIT` |
 | `quote` | 1.0.47 | `MIT OR Apache-2.0` |
 | `regex` | 1.13.1 | `MIT OR Apache-2.0` |
@@ -78,6 +80,7 @@ normal dependencies all the same.
 | `tree-sitter-bash` | 0.25.1 | `MIT` |
 | `tree-sitter-language` | 0.1.8 | `MIT` |
 | `tree-sitter-python` | 0.25.0 | `MIT` |
+| `unicase` | 2.10.0 | `MIT OR Apache-2.0` |
 | `unicode-ident` | 1.0.26 | `(MIT OR Apache-2.0) AND Unicode-3.0` |
 | `winnow` | 1.0.4 | `MIT` |
 | `zmij` | 1.0.23 | `MIT` |

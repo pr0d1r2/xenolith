@@ -35,6 +35,16 @@ behind the full gate, and never by hand.
 This patch release restores the workspace version after a later change
 accidentally put `main` back at `0.2.0`.
 
+### Added
+
+- `xenolith-lang-markdown`, behind the new feature `lang-markdown`, which
+  is **not** in `default`: `MarkdownHost::sites` returns the fenced and
+  indented code blocks of a Markdown document that hold shell, for
+  library callers (`languages:C18`). `xnl` never claims a Markdown file,
+  with or without the feature, so no `xnl` output changes. `LangId` gains
+  `Markdown` and `DelimKind` gains `MarkdownFence` and `MarkdownIndented`;
+  a caller matching either enum exhaustively must add the new arms.
+
 ## [0.2.1] - 2026-11-10
 
 A patch on the `0.2` rung, off the ladder (`nix:V110`): the next rung,

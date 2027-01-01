@@ -43,6 +43,9 @@ in
     nix = {
       inherit (pkgs) statix deadnix nixfmt;
     };
+    # None: the markdown host claims no file, so nothing is linted
+    # (`languages:C18`).
+    markdown = { };
     # None yet: `pkl format --diff` is still `?` (`languages/api` §I).
     pkl = { };
     # The guest's checks and fixers (`src/lint` §I): ruff alone, a native

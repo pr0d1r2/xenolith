@@ -380,5 +380,7 @@ pub fn delim_kind_name(kind: &DelimKind) -> &'static str {
         DelimKind::ArgvString => "argv-string",
         DelimKind::JustRecipe => "just-recipe",
         DelimKind::JustShebangRecipe => "just-shebang-recipe",
+        DelimKind::MarkdownFence { .. } => "markdown-fence",
+        DelimKind::MarkdownIndented { .. } => "markdown-indented",
     }
 }

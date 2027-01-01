@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![edition 2024](https://img.shields.io/badge/edition-2024-000000?logo=rust&logoColor=white)](Cargo.toml)
 [![MSRV 1.95](https://img.shields.io/badge/MSRV-1.95-000000?logo=rust&logoColor=white)](Cargo.toml)
-[![direct dependencies 8](https://img.shields.io/badge/direct_dependencies-8-brightgreen)](docs/THIRD-PARTY-NOTICES.md)
+[![direct dependencies 9](https://img.shields.io/badge/direct_dependencies-9-brightgreen)](docs/THIRD-PARTY-NOTICES.md)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen)](Cargo.toml)
 [![languages 7 built, 16 planned](https://img.shields.io/badge/languages-7_built,_16_planned-6E4AFF)](languages/SPEC.md)
 
@@ -349,6 +349,7 @@ langs` prints, plus where each one's rules live:
 | jq | planned | -- | [`languages/data/jq`](languages/data/jq/SPEC.md) |
 | js | planned | -- | [`languages/web/js`](languages/web/js/SPEC.md) |
 | just | default build | `lang-just` | [`languages/ci/just`](languages/ci/just/SPEC.md) |
+| markdown | opt-in feature | `lang-markdown` | [`languages/markdown`](languages/markdown/SPEC.md) |
 | nix | default build | `lang-nix` | [`languages/ci/nix`](languages/ci/nix/SPEC.md) |
 | perl | planned | -- | [`languages/data/perl`](languages/data/perl/SPEC.md) |
 | pkl | default build | `lang-pkl` | [`languages/ci/pkl`](languages/ci/pkl/SPEC.md) |

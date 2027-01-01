@@ -21,6 +21,7 @@ use super::{
 fn built_with(id: LangId) -> bool {
     [
         (LangId::Just, cfg!(feature = "lang-just")),
+        (LangId::Markdown, cfg!(feature = "lang-markdown")),
         (LangId::Nix, cfg!(feature = "lang-nix")),
         (LangId::Pkl, cfg!(feature = "lang-pkl")),
         (LangId::Python, cfg!(feature = "lang-python")),
@@ -45,9 +46,10 @@ fn guest_ids() -> Vec<LangId> {
 
 #[test]
 fn hosts_are_exactly_the_compiled_in_hosts() {
-    // just, nix, pkl, shell, tcl and xml are hosts; shell and tcl are guests as well.
+    // just, markdown, nix, pkl, shell, tcl and xml are hosts; shell and tcl are guests as well.
     let expected: Vec<LangId> = [
         LangId::Just,
+        LangId::Markdown,
         LangId::Nix,
         LangId::Pkl,
         LangId::Shell,
@@ -142,6 +144,25 @@ fn a_file_can_be_claimed_by_tcl_and_shell() {
         .map(|host| host.id())
         .collect::<Vec<_>>();
     assert_eq!(claiming, [LangId::Shell, LangId::Tcl]);
+}
+
+/// The markdown HOST is reachable by id and claims nothing, so no engine
+/// ever scans a Markdown file (`languages:C18`, `languages/markdown:V359`).
+#[cfg(feature = "lang-markdown")]
+#[test]
+fn the_markdown_host_is_registered_and_claims_no_file() {
+    let Some(markdown) = host(LangId::Markdown) else {
+        panic!("lang-markdown is on in this build");
+    };
+    assert_eq!(markdown.id(), LangId::Markdown);
+    for path in ["README.md", "docs/guide.md", "install.sh"] {
+        let claiming = hosts()
+            .iter()
+            .filter(|h| h.claims(Path::new(path), "#!/bin/sh"))
+            .map(|h| h.id())
+            .collect::<Vec<_>>();
+        assert!(!claiming.contains(&LangId::Markdown), "{path}");
+    }
 }
 
 /// The xml HOST claims text plists and `.xml`, never a binary plist
