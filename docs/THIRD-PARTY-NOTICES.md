@@ -13,7 +13,7 @@ from those three sources, and the gate fails when it drifts from them.
 
 ## Crates compiled into `xnl`
 
-**40 third-party crates** are in the normal-dependency closure of the
+**41 third-party crates** are in the normal-dependency closure of the
 published crates -- `xenolith` and its language crates, every `lang-*`
 feature on. Dev-dependencies are excluded: they are not distributed in
 anything you run. So is `xenolith-dev`, which is never published.
@@ -26,6 +26,7 @@ anything you run. So is `xenolith-dev`, which is never published.
 | `Unlicense OR MIT` | 2 |
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 |
 | `Apache-2.0/MIT` | 1 |
+| `Zlib` | 1 |
 
 Where an expression offers a choice, `xenolith` is distributed under MIT
 and takes the MIT option.
@@ -42,6 +43,7 @@ normal dependencies all the same.
 | `aho-corasick` | 1.1.5 | `Unlicense OR MIT` |
 | `countme` | 3.0.1 | `MIT OR Apache-2.0` |
 | `equivalent` | 1.0.2 | `Apache-2.0 OR MIT` |
+| `foldhash` | 0.2.0 | `Zlib` |
 | `hashbrown` | 0.14.5 | `MIT OR Apache-2.0` |
 | `hashbrown` | 0.17.1 | `MIT OR Apache-2.0` |
 | `indexmap` | 2.14.2 | `Apache-2.0 OR MIT` |
@@ -58,10 +60,10 @@ normal dependencies all the same.
 | `rnix` | 0.14.0 | `MIT` |
 | `rowan` | 0.16.1 | `MIT OR Apache-2.0` |
 | `rustc-hash` | 1.1.0 | `Apache-2.0/MIT` |
-| `serde` | 1.0.229 | `MIT OR Apache-2.0` |
-| `serde_core` | 1.0.229 | `MIT OR Apache-2.0` |
-| `serde_derive` (proc-macro) | 1.0.229 | `MIT OR Apache-2.0` |
-| `serde_json` | 1.0.151 | `MIT OR Apache-2.0` |
+| `serde` | 1.0.230 | `MIT OR Apache-2.0` |
+| `serde_core` | 1.0.230 | `MIT OR Apache-2.0` |
+| `serde_derive` (proc-macro) | 1.0.230 | `MIT OR Apache-2.0` |
+| `serde_json` | 1.0.158 | `MIT OR Apache-2.0` |
 | `serde_spanned` | 1.1.1 | `MIT OR Apache-2.0` |
 | `streaming-iterator` | 0.1.9 | `MIT OR Apache-2.0` |
 | `syn` | 3.0.6 | `MIT OR Apache-2.0` |
