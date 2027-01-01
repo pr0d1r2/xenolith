@@ -427,9 +427,12 @@ a language can be added without touching the engines
 
 ## Status
 
-**`0.2.0` -- the 0.1 surface, settled** (even rung; see the ladder in
-[CHANGELOG.md](CHANGELOG.md)): every host formerly backed by a vendored
-grammar now read by pure Rust, valid Tcl no longer refused, a package for
+**`0.3.0` -- a library-only Markdown host** (odd rung; see the ladder in
+[CHANGELOG.md](CHANGELOG.md)): `xenolith-lang-markdown`, behind the
+non-default `lang-markdown` feature, returns the shell in Markdown code
+blocks to library callers; `xnl` never claims a Markdown file. It builds on
+`0.2`, the 0.1 surface settled: every host formerly backed by a vendored
+grammar read by pure Rust, valid Tcl no longer refused, a package for
 Intel Macs, and python as a guest.
 This page describes what that release builds; anything planned is marked
 with the spec task that will deliver it.

@@ -20,7 +20,7 @@ include = ["Cargo.toml", "README.md", "src/**", "tests/**"]
 # reader. The guest is NAMED as `LangId::Shell` and never linked
 # (`languages:C24`).
 [dependencies]
-xenolith-lang-api = { path = "../api", version = "0.2.1" }
+xenolith-lang-api = { path = "../api", version = "0.3.0" }
 # pulldown-cmark (MIT), a CommonMark parser in pure Rust: no grammar to
 # compile from C, and its offset iterator gives every code block's range
 # and the byte range of each piece of its text, so spans come from the
